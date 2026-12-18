@@ -1,0 +1,55 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Chamados</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+</head>
+<body>
+    <header class="cabecalho">
+        <div class="container">
+            <h1>Controle de Chamados</h1>
+            <p>Registre e acompanhe os chamados dos seus clientes.</p>
+        </div>
+    </header>
+
+    <main class="container painel">
+        <section class="cartao" aria-labelledby="titulo-formulario">
+            <h2 id="titulo-formulario">Novo chamado</h2>
+            <p class="subtitulo">Preencha as informações do atendimento.</p>
+            <form id="form-chamado">
+                <div class="campo">
+                    <label for="cliente">Cliente</label>
+                    <input type="text" id="cliente" name="cliente" list="clientes" placeholder="Selecione ou digite o cliente" maxlength="120" required autocomplete="off">
+                    <datalist id="clientes"></datalist>
+                </div>
+                <div class="campo">
+                    <label for="problema">Problema</label>
+                    <input type="text" id="problema" name="problema" placeholder="Ex.: Erro ao acessar o sistema" maxlength="150" required>
+                </div>
+                <div class="campo">
+                    <label for="prioridade">Prioridade do chamado</label>
+                    <select id="prioridade" name="prioridade" required>
+                        <option value="">Selecione a prioridade</option>
+                    </select>
+                </div>
+                <div class="campo">
+                    <label for="descricao">Descrição do problema</label>
+                    <textarea id="descricao" name="descricao" rows="6" placeholder="Explique o que aconteceu e inclua os detalhes necessários para o atendimento." maxlength="3000" required></textarea>
+                </div>
+                <button type="submit" class="botao-principal">Salvar chamado</button>
+                <p id="mensagem" class="mensagem" role="status"></p>
+            </form>
+        </section>
+
+        <section class="cartao" aria-labelledby="titulo-lista">
+            <h2 id="titulo-lista">Chamados registrados</h2>
+            <p id="quantidade" class="subtitulo">Carregando chamados...</p>
+            <p id="aviso-lista" class="aviso-lista" role="status"></p>
+            <div id="lista-chamados" class="lista-chamados"></div>
+        </section>
+    </main>
+</body>
+</html>
