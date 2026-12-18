@@ -1,0 +1,130 @@
+# Controle de Chamados
+
+**Versão atual: 0.01**
+
+Sistema web para registrar, acompanhar e gerenciar chamados de suporte. Os clientes podem informar os problemas encontrados e acompanhar o atendimento, enquanto a equipe de suporte administra as prioridades e a situação de cada chamado.
+
+O armazenamento é compartilhado pela internet por meio do Supabase, permitindo o acesso aos mesmos chamados em diferentes computadores.
+
+## Funcionalidades
+
+- Cadastro de chamados com cliente, problema, descrição, prioridade e data de abertura.
+- Identificação automática de novos chamados com o status **Aberto**.
+- Indicadores coloridos de prioridade e status.
+- Alteração da prioridade e do status pelo atendente, com preservação da prioridade originalmente informada pelo cliente.
+- Autenticação com usuário ou e-mail e senha.
+- Controle de acesso por perfil, aplicado no banco de dados.
+- Consulta e atualização automática dos chamados, com opção de atualização manual.
+- Importação de chamados de versões anteriores armazenados no navegador.
+- Interface responsiva para computadores e dispositivos móveis.
+
+### Prioridades
+
+| Prioridade | Indicador |
+| --- | --- |
+| Baixa | 🟢 Verde |
+| Média | 🟡 Amarelo |
+| Alta | 🟠 Laranja |
+| Urgente | 🔴 Vermelho |
+
+### Status dos chamados
+
+- Aberto
+- Em andamento
+- Aguardando cliente
+- Finalizado
+- Cancelado
+
+### Perfis de acesso
+
+| Funcionalidade | Cliente | Atendente |
+| --- | :---: | :---: |
+| Abrir chamados | Sim | Sim |
+| Consultar os próprios chamados | Sim | Sim |
+| Consultar todos os chamados | — | Sim |
+| Alterar prioridade e status | — | Sim |
+| Importar chamados antigos do navegador | — | Sim |
+
+## Tecnologias utilizadas
+
+| Tecnologia | Finalidade |
+| --- | --- |
+| HTML5 | Estrutura das páginas |
+| CSS3 | Aparência e layout responsivo |
+| JavaScript | Formulários, atualização da interface e integração com o banco |
+| Node.js | Servidor para execução local |
+| Supabase Auth | Autenticação dos usuários |
+| Supabase / PostgreSQL | Armazenamento compartilhado e controle de acesso aos dados |
+| Git e GitHub | Controle de versão do projeto |
+
+## Estrutura do projeto
+
+```text
+Controle-de-Chamados/
+├── index.html           # Tela de login e gerenciamento de chamados
+├── style.css            # Estilos e responsividade
+├── script.js            # Lógica do sistema e integração com o Supabase
+├── supabase-config.js   # URL e chave pública do projeto Supabase
+├── supabase.sql         # Estrutura do banco e políticas de acesso
+├── server.js            # Servidor JavaScript para execução local
+├── .gitignore           # Arquivos ignorados pelo Git
+└── README.md            # Documentação e histórico de versões
+```
+
+## Como executar
+
+### Pré-requisitos
+
+- [Node.js](https://nodejs.org/)
+- [Git](https://git-scm.com/)
+- Navegador e conexão com a internet
+- Conta de usuário cadastrada no Supabase do sistema
+
+### Execução local
+
+Clone o repositório e acesse a pasta do projeto.
+
+```bash
+git clone https://github.com/Maurosergio4747si/Controle-de-Chamados.git
+cd Controle-de-Chamados
+node server.js
+```
+
+Abra `http://localhost:3000` no navegador e entre com as credenciais da sua conta.
+
+O servidor local disponibiliza a interface, que se conecta ao banco online configurado em `supabase-config.js`.
+
+### Configuração de um novo banco Supabase
+
+Para utilizar uma instância independente do sistema:
+
+1. Crie um projeto no [Supabase](https://supabase.com/).
+2. Abra o SQL Editor e execute o conteúdo de [`supabase.sql`](supabase.sql) para criar a tabela e as políticas de acesso.
+3. Preencha `supabase-config.js` com a URL e a chave pública (*Publishable key*) do seu projeto.
+4. Em **Authentication → Users**, cadastre as contas de usuários.
+5. Para conceder o perfil de atendente a uma conta existente, execute no SQL Editor a instrução comentada no final de `supabase.sql`, substituindo o endereço de e-mail pelo da conta.
+
+O controle de acesso aos chamados é aplicado por meio de políticas de Row Level Security (RLS) no banco de dados. Use apenas a chave pública na configuração do navegador e mantenha as chaves administrativas fora do código e do repositório.
+
+## Histórico de versões
+
+### Versão 0.01 — 18/12/2026
+
+Primeira versão documentada do projeto.
+
+- Criação da interface de abertura e acompanhamento de chamados.
+- Implementação de cliente, problema e descrição do chamado.
+- Inclusão dos indicadores de prioridade, status e data de abertura.
+- Edição da prioridade e do status pelo atendente.
+- Preservação da prioridade original do cliente.
+- Migração do armazenamento local para um banco de dados online no Supabase.
+- Implementação de autenticação por usuário ou e-mail e senha.
+- Separação das permissões de cliente e atendente.
+- Consulta compartilhada entre computadores e atualização automática da lista.
+- Importação dos chamados antigos armazenados no navegador.
+- Configuração do repositório GitHub e documentação inicial do sistema.
+- Validação do salvamento, da consulta compartilhada e das permissões de acesso no banco.
+
+### Política de versionamento
+
+Cada nova atualização do projeto incrementará a versão de forma sequencial (`0.02`, `0.03`, `0.04` e assim por diante). A versão atual será indicada no início deste README, e cada nova versão terá uma entrada no histórico com a data e as funcionalidades, correções e melhorias implementadas.
