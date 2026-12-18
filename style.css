@@ -7,6 +7,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; }
 h1, h2, h3, p { margin: 0; }
+[hidden] { display: none !important; }
 
 .container {
     width: min(1120px, calc(100% - 40px));
@@ -21,6 +22,32 @@ h1, h2, h3, p { margin: 0; }
 
 h1 { font-size: 28px; font-weight: 650; }
 .cabecalho p { margin-top: 7px; color: #d1deec; font-size: 14px; }
+
+.cabecalho-conteudo, .sessao, .titulo-lista {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.sessao { font-size: 14px; }
+
+.botao-sair {
+    background: transparent;
+    color: #fff;
+    border: 1px solid #8295ad;
+}
+
+.botao-sair:hover { background: #284767; }
+
+.acesso {
+    display: flex;
+    justify-content: center;
+    padding: 48px 0;
+}
+
+.cartao-acesso { width: min(100%, 420px); }
 
 .painel {
     display: grid;
@@ -96,6 +123,7 @@ button {
 }
 
 .botao-principal:hover { background: #114c84; }
+button:disabled { opacity: 0.6; cursor: wait; }
 
 .mensagem, .aviso-lista {
     font-size: 14px;
@@ -192,6 +220,8 @@ button {
 }
 
 .botao-editar:hover { background: #dceafa; }
+
+#importar { margin-top: 12px; }
 
 .lista-vazia {
     padding: 32px 15px;

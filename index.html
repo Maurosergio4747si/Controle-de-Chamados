@@ -5,17 +5,44 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Controle de Chamados</title>
     <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="supabase-config.js" defer></script>
     <script src="script.js" defer></script>
 </head>
 <body>
     <header class="cabecalho">
-        <div class="container">
-            <h1>Controle de Chamados</h1>
-            <p>Registre e acompanhe os chamados dos seus clientes.</p>
+        <div class="container cabecalho-conteudo">
+            <div>
+                <h1>Controle de Chamados</h1>
+                <p>Registre e acompanhe os chamados dos seus clientes.</p>
+            </div>
+            <div id="sessao" class="sessao" hidden>
+                <span id="perfil"></span>
+                <button type="button" id="sair" class="botao-sair">Sair</button>
+            </div>
         </div>
     </header>
 
-    <main class="container painel">
+    <main>
+        <section id="acesso" class="container acesso" aria-labelledby="titulo-acesso">
+            <div class="cartao cartao-acesso">
+                <h2 id="titulo-acesso">Acesse sua conta</h2>
+                <p class="subtitulo">Entre com seu e-mail e senha para acessar os chamados.</p>
+                <form id="form-login">
+                    <div class="campo">
+                        <label for="email">E-mail</label>
+                        <input type="email" id="email" autocomplete="username" required>
+                    </div>
+                    <div class="campo">
+                        <label for="senha">Senha</label>
+                        <input type="password" id="senha" autocomplete="current-password" required>
+                    </div>
+                    <button type="submit" class="botao-principal" id="entrar" disabled>Entrar</button>
+                    <p id="mensagem-acesso" class="mensagem" role="status">Conectando...</p>
+                </form>
+            </div>
+        </section>
+        <div id="painel" class="container painel" hidden>
         <section class="cartao" aria-labelledby="titulo-formulario">
             <h2 id="titulo-formulario">Novo chamado</h2>
             <p class="subtitulo">Preencha as informações do atendimento.</p>
@@ -45,11 +72,18 @@
         </section>
 
         <section class="cartao" aria-labelledby="titulo-lista">
-            <h2 id="titulo-lista">Chamados registrados</h2>
-            <p id="quantidade" class="subtitulo">Carregando chamados...</p>
+            <div class="titulo-lista">
+                <div>
+                    <h2 id="titulo-lista">Chamados registrados</h2>
+                    <p id="quantidade" class="subtitulo">Carregando chamados...</p>
+                </div>
+                <button type="button" id="atualizar" class="botao-editar">Atualizar</button>
+            </div>
+            <button type="button" id="importar" class="botao-editar" hidden>Importar chamados deste navegador</button>
             <p id="aviso-lista" class="aviso-lista" role="status"></p>
             <div id="lista-chamados" class="lista-chamados"></div>
         </section>
+        </div>
     </main>
 </body>
 </html>
