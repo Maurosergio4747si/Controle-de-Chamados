@@ -302,14 +302,16 @@ formularioLogin.addEventListener("submit", async evento => {
     mensagemAcesso.textContent = "Entrando...";
     mensagemAcesso.classList.remove("erro");
     try {
+        const identificador = document.getElementById("email").value.trim().toLowerCase();
+        const email = identificador.includes("@") ? identificador : identificador + "@controle-chamados.example.com";
         const { data, error } = await banco.auth.signInWithPassword({
-            email: document.getElementById("email").value.trim(),
+            email,
             password: document.getElementById("senha").value
         });
         if (error) throw error;
         mostrarSessao(data.user);
     } catch {
-        mensagemAcesso.textContent = "Não foi possível entrar. Confira seu e-mail e senha.";
+        mensagemAcesso.textContent = "Não foi possível entrar. Confira seu usuário e senha.";
         mensagemAcesso.classList.add("erro");
     } finally {
         botaoEntrar.disabled = false;
