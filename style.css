@@ -1,4 +1,5 @@
-﻿:root {
+﻿/* Estilos base, tipografia e cores gerais utilizadas em toda a aplicação. */
+:root {
     font-family: "Segoe UI", system-ui, sans-serif;
     color: #20314a;
     background: #f2f5f9;
@@ -7,13 +8,16 @@
 * { box-sizing: border-box; }
 body { margin: 0; }
 h1, h2, h3, p { margin: 0; }
+/* Garante que o HTML oculte o painel e os controles de acordo com a sessão. */
 [hidden] { display: none !important; }
 
+/* Centraliza o conteúdo com largura máxima e margens laterais adaptáveis. */
 .container {
     width: min(1120px, calc(100% - 40px));
     margin: 0 auto;
 }
 
+/* Cabeçalho e identificação do perfil autenticado. */
 .cabecalho {
     background: #17304c;
     color: #fff;
@@ -41,6 +45,7 @@ h1 { font-size: 28px; font-weight: 650; }
 
 .botao-sair:hover { background: #284767; }
 
+/* Centraliza o cartão de autenticação na área disponível da tela. */
 .acesso {
     display: flex;
     justify-content: center;
@@ -49,6 +54,7 @@ h1 { font-size: 28px; font-weight: 650; }
 
 .cartao-acesso { width: min(100%, 420px); }
 
+/* Distribui o formulário e a lista de chamados em duas colunas. */
 .painel {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
@@ -57,6 +63,7 @@ h1 { font-size: 28px; font-weight: 650; }
     padding: 32px 0;
 }
 
+/* Aparência compartilhada pelos cartões de login, abertura e consulta. */
 .cartao {
     background: #fff;
     padding: 26px;
@@ -74,6 +81,7 @@ h2 { font-size: 20px; font-weight: 650; }
     line-height: 1.5;
 }
 
+/* Espaçamento, rótulos e aparência dos campos de entrada. */
 form { margin-top: 24px; }
 .campo { margin-bottom: 20px; }
 
@@ -100,12 +108,14 @@ input, textarea, select {
 textarea { min-height: 130px; resize: vertical; }
 input::placeholder, textarea::placeholder { color: #6b7889; }
 
+/* Destaque visual durante a navegação por teclado e o preenchimento dos campos. */
 input:focus, textarea:focus, select:focus, button:focus-visible {
     outline: 3px solid #b5d8f9;
     outline-offset: 2px;
     border-color: #2469ad;
 }
 
+/* Estilos gerais dos botões e destaque para as ações principais. */
 button {
     cursor: pointer;
     padding: 11px 16px;
@@ -125,6 +135,7 @@ button {
 .botao-principal:hover { background: #114c84; }
 button:disabled { opacity: 0.6; cursor: wait; }
 
+/* Mensagens de sucesso e erro após as operações da interface. */
 .mensagem, .aviso-lista {
     font-size: 14px;
     line-height: 1.5;
@@ -134,6 +145,7 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .mensagem:not(:empty), .aviso-lista:not(:empty) { margin-top: 14px; }
 .erro { color: #b12d28; }
 
+/* Lista e cartões criados dinamicamente pelo script.js. */
 .lista-chamados {
     display: grid;
     gap: 12px;
@@ -160,6 +172,7 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .chamado time { font-size: 12px; color: #5c6b7d; }
 .chamado h3 { font-size: 16px; margin-bottom: 6px; }
 
+/* Indicadores coloridos que destacam a prioridade e o status de cada chamado. */
 .flags-chamado {
     display: flex;
     flex-wrap: wrap;
@@ -176,6 +189,7 @@ button:disabled { opacity: 0.6; cursor: wait; }
     line-height: 1.5;
 }
 
+/* Cores associadas aos valores de prioridade e status definidos no JavaScript. */
 .prioridade-baixa, .status-finalizado { background: #e0f3e8; color: #176c46; }
 .prioridade-media, .status-em-andamento { background: #fff0c8; color: #815500; }
 .prioridade-alta { background: #ffead4; color: #934911; }
@@ -184,6 +198,7 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .status-aguardando-cliente { background: #ede7fa; color: #5e3da0; }
 .prioridade-indefinida, .status-cancelado { background: #e9edf2; color: #46566a; }
 
+/* Mantém as quebras de linha informadas na descrição do chamado. */
 .chamado-descricao {
     font-size: 14px;
     color: #46566a;
@@ -197,6 +212,7 @@ button:disabled { opacity: 0.6; cursor: wait; }
     font-size: 12px;
 }
 
+/* Campos e botão de edição apresentados ao atendente. */
 .edicao-chamado {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -223,6 +239,7 @@ button:disabled { opacity: 0.6; cursor: wait; }
 
 #importar { margin-top: 12px; }
 
+/* Mensagem exibida quando ainda não existem chamados disponíveis. */
 .lista-vazia {
     padding: 32px 15px;
     border: 1px dashed #c6d0dc;
@@ -233,12 +250,14 @@ button:disabled { opacity: 0.6; cursor: wait; }
     line-height: 1.6;
 }
 
+/* Em telas menores, o formulário e a lista passam a ocupar a largura disponível. */
 @media (max-width: 760px) {
     .painel { grid-template-columns: 1fr; padding: 20px 0; }
     .container { width: calc(100% - 28px); }
     .cartao { padding: 20px; }
 }
 
+/* Empilha os campos de edição em celulares mais estreitos. */
 @media (max-width: 440px) {
     .edicao-chamado { grid-template-columns: 1fr; }
     .botao-editar { justify-self: stretch; }

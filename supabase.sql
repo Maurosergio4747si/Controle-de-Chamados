@@ -1,29 +1,39 @@
 -- Execute no SQL Editor do projeto Supabase.
+-- A transação aplica a estrutura e as permissões do banco em conjunto.
 begin;
 
+-- Tabela principal dos chamados, incluindo o responsável pela abertura e a prioridade original.
 create table if not exists public.chamados (
+    -- O ID em texto também permite conservar identificadores ao importar chamados antigos.
     id text primary key default gen_random_uuid()::text,
+    -- Vincula cada chamado ao usuário autenticado que realizou o cadastro.
     usuario_id uuid not null default auth.uid() references auth.users(id),
     cliente text not null check (char_length(trim(cliente)) between 1 and 120),
     problema text not null check (char_length(trim(problema)) between 1 and 150),
     descricao text not null check (char_length(trim(descricao)) between 1 and 3000),
+    -- A prioridade atual pode ser alterada pelo atendente e a original fica registrada separadamente.
     prioridade text check (prioridade in ('baixa', 'media', 'alta', 'urgente')),
     prioridade_cliente text check (prioridade_cliente in ('baixa', 'media', 'alta', 'urgente')),
+    -- Limita os status aos valores disponíveis no sistema e define Aberto na criação.
     status text not null default 'aberto' check (status in (
         'aberto', 'em-andamento', 'aguardando-cliente', 'finalizado', 'cancelado'
     )),
     criado_em timestamptz not null default now()
 );
 
+-- Índices para agilizar a consulta por usuário e a ordenação dos chamados por data.
 create index if not exists chamados_usuario_id_idx on public.chamados (usuario_id);
 create index if not exists chamados_criado_em_idx on public.chamados (criado_em desc, id desc);
 
+-- RLS aplica o controle de acesso a cada registro diretamente no banco de dados.
 alter table public.chamados enable row level security;
 
+-- Restringe as permissões de edição às colunas de prioridade e status para usuários autenticados.
 revoke all on public.chamados from anon, authenticated;
 grant select, insert on public.chamados to authenticated;
 grant update (prioridade, status) on public.chamados to authenticated;
 
+-- Política de consulta: o cliente visualiza seus próprios chamados e o atendente visualiza todos.
 drop policy if exists chamados_consultar on public.chamados;
 create policy chamados_consultar on public.chamados
     for select to authenticated
@@ -32,6 +42,9 @@ create policy chamados_consultar on public.chamados
         or (select auth.jwt() -> 'app_metadata' ->> 'perfil') = 'atendente'
     );
 
+-- Política de abertura: associa o chamado ao usuário atual.
+-- Clientes começam com status Aberto e prioridade igual à informada na abertura.
+-- Atendentes também podem importar registros históricos com prioridades e status anteriores.
 drop policy if exists chamados_criar on public.chamados;
 create policy chamados_criar on public.chamados
     for insert to authenticated
@@ -47,6 +60,7 @@ create policy chamados_criar on public.chamados
         )
     );
 
+-- Política de edição: usa o perfil definido no app_metadata, controlado administrativamente.
 drop policy if exists chamados_editar on public.chamados;
 create policy chamados_editar on public.chamados
     for update to authenticated

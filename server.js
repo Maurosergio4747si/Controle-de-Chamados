@@ -1,11 +1,14 @@
-﻿const http = require("node:http");
+﻿// Módulos nativos do Node.js usados para servir arquivos e manter a API local da versão inicial.
+const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const { networkInterfaces } = require("node:os");
 
+// Porta padrão do servidor de desenvolvimento e caminho dos registros locais antigos.
 const porta = 3000;
 const arquivoChamados = path.join(__dirname, "chamados.json");
+// Define os arquivos públicos e seus tipos de conteúdo HTTP.
 const arquivos = {
     "/": ["index.html", "text/html; charset=utf-8"],
     "/index.html": ["index.html", "text/html; charset=utf-8"],
@@ -14,17 +17,20 @@ const arquivos = {
     "/supabase-config.js": ["supabase-config.js", "text/javascript; charset=utf-8"]
 };
 
+// Consulta os chamados que eram armazenados no arquivo JSON pela API local.
 function carregarChamados() {
     if (!fs.existsSync(arquivoChamados)) return [];
     return JSON.parse(fs.readFileSync(arquivoChamados, "utf8"));
 }
 
+// Grava em um arquivo temporário e o renomeia para substituir os dados de forma consistente.
 function salvarChamados(chamados) {
     const temporario = arquivoChamados + ".tmp";
     fs.writeFileSync(temporario, JSON.stringify(chamados, null, 2), "utf8");
     fs.renameSync(temporario, arquivoChamados);
 }
 
+// Padroniza as respostas JSON e impede o cache das consultas da API.
 function responderJson(resposta, status, dados) {
     resposta.writeHead(status, {
         "Content-Type": "application/json; charset=utf-8",
@@ -33,10 +39,13 @@ function responderJson(resposta, status, dados) {
     resposta.end(JSON.stringify(dados));
 }
 
+// Recebe as requisições HTTP e encaminha cada uma para sua rota correspondente.
 const servidor = http.createServer(async (requisicao, resposta) => {
     const rota = new URL(requisicao.url, "http://localhost").pathname;
 
     try {
+        // Rotas de compatibilidade com o armazenamento JSON da versão inicial.
+        // A interface atual utiliza o banco Supabase configurado no script.js.
         if (rota === "/api/chamados" && requisicao.method === "GET") {
             responderJson(resposta, 200, carregarChamados());
             return;
@@ -48,6 +57,7 @@ const servidor = http.createServer(async (requisicao, resposta) => {
                 return;
             }
 
+            // Recebe o corpo da requisição com limite de tamanho antes de interpretar o JSON.
             let corpo = "";
             requisicao.setEncoding("utf8");
             for await (const parte of requisicao) {
@@ -66,6 +76,7 @@ const servidor = http.createServer(async (requisicao, resposta) => {
                 return;
             }
 
+            // Valida os tipos, o preenchimento e o tamanho dos campos obrigatórios.
             const campos = { cliente: 120, problema: 150, descricao: 3000 };
             for (const [campo, limite] of Object.entries(campos)) {
                 if (typeof dados?.[campo] !== "string" || !dados[campo].trim() || dados[campo].trim().length > limite) {
@@ -74,6 +85,7 @@ const servidor = http.createServer(async (requisicao, resposta) => {
                 }
             }
 
+            // Gera um identificador único e registra a data de abertura no servidor.
             const chamados = carregarChamados();
             chamados.push({
                 id: randomUUID(),
@@ -87,6 +99,7 @@ const servidor = http.createServer(async (requisicao, resposta) => {
             return;
         }
 
+        // Entrega ao navegador os arquivos HTML, CSS e JavaScript mapeados acima.
         if (requisicao.method === "GET" && Object.hasOwn(arquivos, rota)) {
             const [arquivo, tipo] = arquivos[rota];
             resposta.writeHead(200, { "Content-Type": tipo, "Cache-Control": "no-cache" });
@@ -94,6 +107,7 @@ const servidor = http.createServer(async (requisicao, resposta) => {
             return;
         }
 
+        // Responde de forma padronizada quando a rota solicitada não existe.
         responderJson(resposta, 404, { erro: "Página não encontrada." });
     } catch (erro) {
         console.error(erro);
@@ -101,6 +115,7 @@ const servidor = http.createServer(async (requisicao, resposta) => {
     }
 });
 
+// Inicia o servidor local e informa os endereços de acesso disponíveis na rede.
 servidor.listen(porta, "0.0.0.0", () => {
     console.log("Controle de Chamados: http://localhost:" + porta);
 

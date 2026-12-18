@@ -1,6 +1,6 @@
 # Controle de Chamados
 
-**Versão atual: 0.01**
+**Versão atual: 0.02**
 
 Sistema web para registrar, acompanhar e gerenciar chamados de suporte. Os clientes podem informar os problemas encontrados e acompanhar o atendimento, enquanto a equipe de suporte administra as prioridades e a situação de cada chamado.
 
@@ -107,6 +107,16 @@ Para utilizar uma instância independente do sistema:
 O controle de acesso aos chamados é aplicado por meio de políticas de Row Level Security (RLS) no banco de dados. Use apenas a chave pública na configuração do navegador e mantenha as chaves administrativas fora do código e do repositório.
 
 ## Histórico de versões
+
+### Versão 0.02 — 18/12/2026
+
+Atualização da documentação técnica do código-fonte para facilitar a integração de novos desenvolvedores e a manutenção do projeto.
+
+- Comentários explicativos nas estruturas e formulários do HTML.
+- Documentação dos estilos, layout responsivo e indicadores visuais no CSS.
+- Comentários sobre autenticação, consulta, cadastro, edição e importação de chamados no JavaScript.
+- Explicação das rotas do servidor local, da configuração do Supabase e das políticas de segurança do banco de dados.
+- Documentação dos arquivos ignorados pelo Git.
 
 ### Versão 0.01 — 18/12/2026
 

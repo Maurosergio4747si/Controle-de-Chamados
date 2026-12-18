@@ -1,4 +1,5 @@
-﻿const formulario = document.getElementById("form-chamado");
+﻿// Referências aos elementos do index.html utilizados para controlar a interface.
+const formulario = document.getElementById("form-chamado");
 const lista = document.getElementById("lista-chamados");
 const clientes = document.getElementById("clientes");
 const mensagem = document.getElementById("mensagem");
@@ -15,11 +16,15 @@ const painel = document.getElementById("painel");
 const sessao = document.getElementById("sessao");
 const perfil = document.getElementById("perfil");
 
+// Identifica registros de versões antigas que ainda podem existir no localStorage.
 const chaveLocal = "controle-chamados:";
+// Estado da conexão, da sessão e das consultas em andamento.
 let banco;
 let usuarioAtual = null;
 let atendente = false;
 let versaoConsulta = 0;
+
+// Valores armazenados no banco e respectivos textos apresentados ao usuário.
 const prioridades = {
     baixa: "Baixa",
     media: "Média",
@@ -35,6 +40,7 @@ const statusChamados = {
     cancelado: "Cancelado"
 };
 
+// Monta as opções dos campos de seleção de acordo com os valores disponíveis.
 function adicionarOpcoes(campo, opcoes) {
     for (const [valor, texto] of Object.entries(opcoes)) {
         const opcao = criarElemento("option", "", texto);
@@ -45,11 +51,12 @@ function adicionarOpcoes(campo, opcoes) {
 
 adicionarOpcoes(prioridadeInicial, prioridades);
 
-// Consulta o banco compartilhado, respeitando as permissões da conta.
+// Consulta o banco compartilhado. As políticas RLS no Supabase limitam os registros de cada conta.
 async function carregarChamados() {
     const chamados = [];
     const tamanhoPagina = 500;
 
+    // Busca em páginas de 500, ordenadas da mais recente para a mais antiga.
     for (let inicio = 0; ; inicio += tamanhoPagina) {
         const { data, error } = await banco.from("chamados")
             .select("id, cliente, problema, descricao, prioridade, prioridade_cliente, status, criado_em")
@@ -77,6 +84,7 @@ function carregarChamadosLocais() {
     return chamados;
 }
 
+// Cria elementos do DOM com texto simples para exibir descrições dos usuários com segurança.
 function criarElemento(tag, classe, texto) {
     const elemento = document.createElement(tag);
     elemento.className = classe;
@@ -90,6 +98,7 @@ function criarEdicaoChamado(chamado, prioridadeAtual, statusAtual) {
     const rotuloPrioridade = criarElemento("label", "", "Prioridade");
     const campoPrioridade = document.createElement("select");
 
+    // Chamados antigos podem ter sido importados sem uma prioridade definida.
     if (!prioridadeAtual) {
         const opcao = criarElemento("option", "", "Não informada");
         opcao.value = "";
@@ -110,6 +119,7 @@ function criarEdicaoChamado(chamado, prioridadeAtual, statusAtual) {
     botao.type = "submit";
     edicao.append(rotuloPrioridade, rotuloStatus, botao);
 
+    // Marca os formulários editados para preservar as escolhas durante novas consultas.
     edicao.addEventListener("change", () => {
         edicao.dataset.alterado = "true";
     });
@@ -121,10 +131,12 @@ function criarEdicaoChamado(chamado, prioridadeAtual, statusAtual) {
         botao.disabled = true;
 
         try {
+            // Atualiza somente a prioridade atual e o status do registro identificado pelo ID.
             const { data, error } = await banco.from("chamados")
                 .update({ prioridade: campoPrioridade.value || null, status: campoStatus.value })
                 .eq("id", chamado.id).select("id").single();
             if (error || !data) throw error || new Error("Chamado não encontrado.");
+            // Se a sessão mudou durante a solicitação, evita exibir seu resultado na nova conta.
             if (usuarioAtual !== usuario) return;
             delete edicao.dataset.alterado;
             await exibirChamados();
@@ -143,9 +155,10 @@ function criarEdicaoChamado(chamado, prioridadeAtual, statusAtual) {
     return edicao;
 }
 
-// Mostra na tela os chamados gravados e os clientes já cadastrados.
+// Atualiza a lista, os indicadores de prioridade e status e as sugestões de clientes.
 async function exibirChamados() {
     if (!usuarioAtual) return;
+    // Numera cada consulta para descartar respostas antigas que cheguem fora de ordem.
     const consulta = ++versaoConsulta;
     const usuario = usuarioAtual;
     botaoAtualizar.disabled = true;
@@ -170,12 +183,14 @@ async function exibirChamados() {
             lista.append(criarElemento("p", "lista-vazia", "Nenhum chamado registrado."));
         }
 
+        // Constrói um cartão por chamado e usa a data de abertura armazenada no banco.
         for (const chamado of chamados) {
             const cartao = criarElemento("article", "chamado", "");
             const topo = criarElemento("div", "chamado-topo", "");
             const horario = criarElemento("time", "", new Date(chamado.criado_em).toLocaleString("pt-BR"));
             horario.dateTime = chamado.criado_em;
 
+            // As classes CSS determinam as cores dos indicadores de prioridade e status.
             const prioridadeAtual = Object.hasOwn(prioridades, chamado.prioridade) ? chamado.prioridade : "";
             const statusAtual = Object.hasOwn(statusChamados, chamado.status) ? chamado.status : "aberto";
             const flags = criarElemento("div", "flags-chamado", "");
@@ -193,10 +208,12 @@ async function exibirChamados() {
                 criarElemento("p", "chamado-descricao", chamado.descricao)
             );
 
+            // Exibe a prioridade original do cliente quando o atendente a reclassifica.
             if (Object.hasOwn(prioridades, chamado.prioridade_cliente) && chamado.prioridade_cliente !== prioridadeAtual) {
                 cartao.append(criarElemento("p", "prioridade-cliente", "Prioridade informada pelo cliente: " + prioridades[chamado.prioridade_cliente]));
             }
 
+            // O atendente recebe os controles de edição. O banco também verifica essa permissão.
             if (atendente) {
                 const edicao = edicoes.get(chamado.id) || criarEdicaoChamado(chamado, prioridadeAtual, statusAtual);
                 edicao.dataset.chamado = chamado.id;
@@ -205,6 +222,7 @@ async function exibirChamados() {
             lista.append(cartao);
         }
 
+        // Remove nomes duplicados e organiza as sugestões de clientes em ordem alfabética.
         const nomes = [...new Set(chamados.map(chamado => chamado.cliente))];
         for (const nome of nomes.sort((a, b) => a.localeCompare(b, "pt-BR"))) {
             const opcao = document.createElement("option");
@@ -227,6 +245,7 @@ formulario.addEventListener("submit", async evento => {
     if (!usuarioAtual) return;
     const usuario = usuarioAtual;
 
+    // A prioridade original é registrada junto à prioridade atual e o status inicial é Aberto.
     const chamado = {
         cliente: document.getElementById("cliente").value.trim(),
         problema: document.getElementById("problema").value.trim(),
@@ -236,12 +255,14 @@ formulario.addEventListener("submit", async evento => {
         status: "aberto"
     };
 
+    // Validação dos campos obrigatórios antes da gravação no Supabase.
     if (!chamado.cliente || !chamado.problema || !chamado.descricao || !Object.hasOwn(prioridades, chamado.prioridade)) {
         mensagem.textContent = "Preencha todos os campos.";
         mensagem.classList.add("erro");
         return;
     }
 
+    // Bloqueia o envio enquanto a solicitação está sendo processada.
     const botao = formulario.querySelector("button[type=submit]");
     botao.disabled = true;
     try {
@@ -262,13 +283,16 @@ formulario.addEventListener("submit", async evento => {
     }
 });
 
+// Alterna entre a tela de login e o painel conforme a sessão autenticada no Supabase.
 function mostrarSessao(usuario) {
     const novoUsuario = usuario?.id || null;
+    // O perfil vem do app_metadata, definido administrativamente no Supabase.
     const novoAtendente = usuario?.app_metadata?.perfil === "atendente";
     if (usuarioAtual === novoUsuario && atendente === novoAtendente) return;
 
     usuarioAtual = novoUsuario;
     atendente = novoAtendente;
+    // Limpa os dados anteriores e invalida consultas pendentes ao trocar de conta ou sair.
     versaoConsulta++;
     lista.replaceChildren();
     clientes.replaceChildren();
@@ -286,6 +310,7 @@ function mostrarSessao(usuario) {
     if (usuarioAtual) {
         formularioLogin.reset();
         mensagemAcesso.textContent = "";
+        // Verifica se há chamados locais que podem ser importados pelo atendente.
         try {
             botaoImportar.hidden = !atendente || carregarChamadosLocais().length === 0;
         } catch {
@@ -295,6 +320,7 @@ function mostrarSessao(usuario) {
     }
 }
 
+// Autentica o usuário com e-mail e senha por meio do Supabase Auth.
 formularioLogin.addEventListener("submit", async evento => {
     evento.preventDefault();
     if (!banco) return;
@@ -302,6 +328,7 @@ formularioLogin.addEventListener("submit", async evento => {
     mensagemAcesso.textContent = "Entrando...";
     mensagemAcesso.classList.remove("erro");
     try {
+        // Converte nomes de usuário em e-mails internos, mantendo o acesso por e-mail completo.
         const identificador = document.getElementById("email").value.trim().toLowerCase();
         const email = identificador.includes("@") ? identificador : identificador + "@controle-chamados.example.com";
         const { data, error } = await banco.auth.signInWithPassword({
@@ -318,6 +345,7 @@ formularioLogin.addEventListener("submit", async evento => {
     }
 });
 
+// Encerra a sessão deste navegador e retorna à tela de login.
 document.getElementById("sair").addEventListener("click", async () => {
     try {
         const { error } = await banco.auth.signOut({ scope: "local" });
@@ -329,13 +357,16 @@ document.getElementById("sair").addEventListener("click", async () => {
     }
 });
 
+// Permite consultar imediatamente os dados compartilhados pelo botão Atualizar.
 botaoAtualizar.addEventListener("click", exibirChamados);
 
+// Migração dos chamados salvos no navegador pelas versões anteriores ao Supabase.
 botaoImportar.addEventListener("click", async () => {
     if (!atendente) return;
     const usuario = usuarioAtual;
     botaoImportar.disabled = true;
     try {
+        // Converte os campos antigos para o formato atual da tabela e mantém seus identificadores.
         const registros = carregarChamadosLocais().map(chamado => ({
             id: "local-" + chamado.id,
             cliente: chamado.cliente,
@@ -366,6 +397,7 @@ botaoImportar.addEventListener("click", async () => {
     }
 });
 
+// Inicializa o cliente do Supabase com as configurações públicas carregadas no HTML.
 function iniciarConexao() {
     const config = window.SUPABASE_CONFIG;
     if (!config?.url || !config.publicKey?.startsWith("sb_publishable_")) {
@@ -378,6 +410,7 @@ function iniciarConexao() {
         botaoEntrar.disabled = false;
         mensagemAcesso.textContent = "";
 
+        // Acompanha a recuperação da sessão, entrada, saída e renovação da autenticação.
         banco.auth.onAuthStateChange((evento, sessaoAtual) => {
             // Evita chamar a API de dentro do callback de autenticação.
             setTimeout(() => mostrarSessao(sessaoAtual?.user || null), 0);
@@ -389,6 +422,7 @@ function iniciarConexao() {
 }
 
 iniciarConexao();
+// Consulta o banco a cada 15 segundos durante uma sessão, evitando interromper a interação na lista.
 setInterval(() => {
     if (usuarioAtual && !botaoAtualizar.disabled && !lista.contains(document.activeElement)) {
         exibirChamados();

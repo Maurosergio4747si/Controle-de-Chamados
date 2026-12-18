@@ -1,3 +1,5 @@
+# Arquivos de dados gerados pela API local da versão inicial.
 chamados.json
 chamados.json.tmp
+# Metadados temporários gerados pelo Supabase CLI.
 supabase/.temp/
