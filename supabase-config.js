@@ -1,6 +1,5 @@
-// Preencha com a URL e a Publishable key do projeto Supabase.
-// A chave pública pode ser usada no navegador. Nunca utilize a Secret key aqui.
+﻿// Configuração pública do projeto Supabase.
 window.SUPABASE_CONFIG = {
-    url: "",
-    publicKey: ""
+    "url":  "https://qcvleyzldwtmupdbqnvc.supabase.co",
+    "publicKey":  "sb_publishable_uUCMCD7XG1XhckDH5X_cZw_8xW39cGy"
 };
