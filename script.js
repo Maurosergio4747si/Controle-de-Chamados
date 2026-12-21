@@ -144,8 +144,8 @@ function compararChamados(a, b) {
         return pesoA - pesoB;
     }
 
-    // Em caso de empate, compara as datas em milissegundos para mostrar os mais novos primeiro.
-    return Date.parse(b.criado_em) - Date.parse(a.criado_em);
+    // Em caso de empate, compara as datas em milissegundos para mostrar os mais antigos primeiro.
+    return Date.parse(a.criado_em) - Date.parse(b.criado_em);
 }
 
 // Consulta o banco compartilhado. As políticas RLS no Supabase limitam os registros de cada conta.
@@ -153,7 +153,7 @@ async function carregarChamados() {
     const chamados = [];
     const tamanhoPagina = 500;
 
-    // Busca em páginas de 500, ordenadas da mais recente para a mais antiga.
+    // Busca em páginas de 500 da mais recente para a mais antiga. A ordem visual é definida depois.
     for (let inicio = 0; ; inicio += tamanhoPagina) {
         const { data, error } = await banco.from("chamados")
             .select("id, cliente, problema, descricao, prioridade, prioridade_cliente, status, criado_em")
