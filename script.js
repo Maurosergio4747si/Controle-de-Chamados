@@ -21,6 +21,7 @@ const buscaChamados = document.getElementById("busca-chamados");
 const filtroStatus = document.getElementById("filtro-status");
 const filtroPrioridade = document.getElementById("filtro-prioridade");
 const filtroCliente = document.getElementById("filtro-cliente");
+const filtroResponsavel = document.getElementById("filtro-responsavel");
 const botaoLimparFiltros = document.getElementById("limpar-filtros");
 const semResultados = document.getElementById("sem-resultados");
 // As duas abas e todos os indicadores usam os dados da mesma lista de cartões.
@@ -36,6 +37,8 @@ let usuarioAtual = null;
 let atendente = false;
 let versaoConsulta = 0;
 let abaAtual = null;
+// Diretório de atendentes retornado pelo banco para a sessão atual.
+let atendentesDisponiveis = [];
 
 // Valores armazenados no banco e respectivos textos apresentados ao usuário.
 const prioridades = {
@@ -132,6 +135,35 @@ function atualizarFiltroClientes(redefinir = false) {
     filtroCliente.value = nomes.has(clienteSelecionado) ? clienteSelecionado : "";
 }
 
+// Reutiliza as opções de responsáveis no filtro e no seletor de transferência do gerente.
+function preencherResponsaveis(campo, incluirTodos = false) {
+    campo.replaceChildren();
+    if (incluirTodos) {
+        const todos = criarElemento("option", "", "Todos");
+        todos.value = "";
+        campo.append(todos);
+    }
+
+    const semResponsavel = criarElemento("option", "", "Sem responsável");
+    semResponsavel.value = "sem-responsavel";
+    campo.append(semResponsavel);
+
+    for (const pessoa of atendentesDisponiveis) {
+        const opcao = criarElemento("option", "", pessoa.nomeExibicao);
+        // A atribuição usa o ID do usuário, mesmo quando os nomes são iguais.
+        opcao.value = pessoa.id;
+        campo.append(opcao);
+    }
+}
+
+// Preserva um filtro válido nas atualizações e remove opções de contas que saíram do diretório.
+function atualizarFiltroResponsaveis(redefinir = false) {
+    const selecao = redefinir ? "" : filtroResponsavel.value;
+    preencherResponsaveis(filtroResponsavel, true);
+    const valido = selecao === "sem-responsavel" || atendentesDisponiveis.some(pessoa => pessoa.id === selecao);
+    filtroResponsavel.value = valido ? selecao : "";
+}
+
 // Alterna a aba e oferece somente os status pertencentes ao grupo selecionado.
 function selecionarAba(aba) {
     if (abaAtual === aba) return;
@@ -149,9 +181,10 @@ function selecionarAba(aba) {
         }
     }
     adicionarOpcoes(filtroStatus, opcoes);
-    // Status e cliente voltam para Todos; busca e prioridade continuam selecionadas.
+    // Status, cliente e responsável voltam para Todos; busca e prioridade permanecem selecionadas.
     filtroStatus.value = "";
     atualizarFiltroClientes(true);
+    filtroResponsavel.value = "";
     aplicarFiltros();
 }
 
@@ -169,6 +202,7 @@ function aplicarFiltros() {
     const status = filtroStatus.value;
     const prioridade = filtroPrioridade.value;
     const cliente = filtroCliente.value;
+    const responsavel = filtroResponsavel.value;
     const cartoes = lista.querySelectorAll(".chamado");
     let total = 0;
     let visiveis = 0;
@@ -185,16 +219,18 @@ function aplicarFiltros() {
         const correspondePrioridade = !prioridade || cartao.dataset.prioridade === prioridade;
         // O seletor de cliente compara o nome completo; Todos aceita qualquer cliente.
         const correspondeCliente = !cliente || cartao.dataset.nomeCliente === cliente;
+        // A opção Sem responsável corresponde aos registros que ainda possuem o ID nulo.
+        const correspondeResponsavel = !responsavel || cartao.dataset.responsavel === responsavel;
 
         // O cartão precisa pertencer à aba atual e atender a todos os filtros selecionados.
         const corresponde = pertenceAba && correspondeBusca && correspondeStatus
-            && correspondePrioridade && correspondeCliente;
+            && correspondePrioridade && correspondeCliente && correspondeResponsavel;
         cartao.hidden = !corresponde;
         if (corresponde) visiveis++;
     }
 
     // Informa quantos chamados estão visíveis e mostra uma mensagem quando não houver resultados.
-    if (termo || status || prioridade || cliente) {
+    if (termo || status || prioridade || cliente || responsavel) {
         quantidade.textContent = `Exibindo ${visiveis} de ${total} ${total === 1 ? "chamado" : "chamados"}`;
     } else {
         quantidade.textContent = total === 1 ? "1 chamado nesta aba" : `${total} chamados nesta aba`;
@@ -207,12 +243,13 @@ function aplicarFiltros() {
         : "Nenhum chamado encontrado. Tente alterar ou limpar os filtros.";
 }
 
-// Restaura a busca vazia e a opção Todos nos três seletores.
+// Restaura a busca vazia e a opção Todos nos quatro seletores.
 function limparFiltros() {
     buscaChamados.value = "";
     filtroStatus.value = "";
     filtroPrioridade.value = "";
     filtroCliente.value = "";
+    filtroResponsavel.value = "";
     aplicarFiltros();
 }
 
@@ -221,6 +258,7 @@ buscaChamados.addEventListener("input", aplicarFiltros);
 filtroStatus.addEventListener("change", aplicarFiltros);
 filtroPrioridade.addEventListener("change", aplicarFiltros);
 filtroCliente.addEventListener("change", aplicarFiltros);
+filtroResponsavel.addEventListener("change", aplicarFiltros);
 botaoLimparFiltros.addEventListener("click", limparFiltros);
 // Trocar de aba só filtra os cartões existentes, sem fazer uma nova consulta.
 abaAtivos.addEventListener("click", () => selecionarAba("ativos"));
@@ -263,7 +301,7 @@ async function carregarChamados() {
     // Busca em páginas de 500 da mais recente para a mais antiga. A ordem visual é definida depois.
     for (let inicio = 0; ; inicio += tamanhoPagina) {
         const { data, error } = await banco.from("chamados")
-            .select("id, cliente, problema, descricao, prioridade, prioridade_cliente, status, criado_em, encerrado_em")
+            .select("id, cliente, problema, descricao, prioridade, prioridade_cliente, status, criado_em, encerrado_em, responsavel_id")
             .order("criado_em", { ascending: false })
             .order("id", { ascending: false })
             .range(inicio, inicio + tamanhoPagina - 1);
@@ -271,6 +309,22 @@ async function carregarChamados() {
         chamados.push(...data);
         if (data.length < tamanhoPagina) return chamados;
     }
+}
+
+// Consulta somente o diretório de atendentes autorizado pela função do Supabase.
+async function carregarAtendentes() {
+    const { data, error } = await banco.rpc("listar_atendentes");
+    if (error) throw error;
+
+    // Nomes iguais recebem parte do ID para permitir distinguir contas no seletor.
+    const quantidadePorNome = new Map();
+    for (const pessoa of data) {
+        quantidadePorNome.set(pessoa.nome, (quantidadePorNome.get(pessoa.nome) || 0) + 1);
+    }
+    return data.map(pessoa => ({
+        ...pessoa,
+        nomeExibicao: quantidadePorNome.get(pessoa.nome) > 1 ? `${pessoa.nome} (${pessoa.id.slice(0, 8)})` : pessoa.nome
+    })).sort((a, b) => a.nomeExibicao.localeCompare(b.nomeExibicao, "pt-BR"));
 }
 
 // Permite recuperar chamados das versões anteriores, salvos no navegador.
@@ -294,6 +348,86 @@ function criarElemento(tag, classe, texto) {
     elemento.className = classe;
     elemento.textContent = texto;
     return elemento;
+}
+
+// Mostra o responsável e permite executar apenas as ações oferecidas à conta autenticada.
+function criarControleResponsavel(chamado, podeGerenciar) {
+    const bloco = criarElemento("div", "responsavel-chamado", "");
+    const pessoa = atendentesDisponiveis.find(item => item.id === chamado.responsavel_id);
+    const nome = chamado.responsavel_id ? pessoa?.nomeExibicao || "Responsável indisponível" : "Sem responsável";
+    bloco.append(criarElemento("p", "", "Responsável: " + nome));
+
+    if (!atendente || (chamado.responsavel_id && !podeGerenciar)) return bloco;
+
+    const acoes = criarElemento("div", "acoes-responsavel", "");
+    const controles = [];
+    let campoResponsavel;
+
+    // As funções do banco verificam a permissão novamente e gravam a atribuição de forma atômica.
+    async function registrarAtribuicao(assumir) {
+        if (!usuarioAtual || !atendente) return;
+        const usuario = usuarioAtual;
+        for (const controle of controles) controle.disabled = true;
+
+        try {
+            const funcao = assumir ? "assumir_chamado" : "atribuir_responsavel";
+            const parametros = { p_chamado_id: chamado.id };
+            if (!assumir) {
+                parametros.p_responsavel_id = campoResponsavel.value === "sem-responsavel" ? null : campoResponsavel.value;
+            }
+            const { error } = await banco.rpc(funcao, parametros);
+            if (error) throw error;
+            if (usuarioAtual !== usuario) return;
+
+            // Atualiza os cartões e os filtros para refletir o responsável salvo no banco.
+            await exibirChamados();
+            if (usuarioAtual !== usuario) return;
+            avisoLista.textContent = assumir ? "Chamado assumido com sucesso!" : "Responsável atualizado com sucesso!";
+            avisoLista.classList.remove("erro");
+        } catch {
+            if (usuarioAtual !== usuario) return;
+            if (campoResponsavel) campoResponsavel.value = chamado.responsavel_id || "sem-responsavel";
+            // Em caso de conflito, consulta novamente para mostrar quem assumiu o chamado.
+            await exibirChamados();
+            if (usuarioAtual !== usuario) return;
+            avisoLista.textContent = assumir
+                ? "Não foi possível assumir o chamado. Ele pode já ter um responsável."
+                : "Não foi possível alterar o responsável. Confira as permissões e tente novamente.";
+            avisoLista.classList.add("erro");
+        } finally {
+            for (const controle of controles) controle.disabled = false;
+        }
+    }
+
+    // Qualquer atendente pode assumir um chamado que esteja na fila sem responsável.
+    if (!chamado.responsavel_id) {
+        const botaoAssumir = criarElemento("button", "botao-assumir", "Assumir chamado");
+        botaoAssumir.type = "button";
+        botaoAssumir.addEventListener("click", () => registrarAtribuicao(true));
+        controles.push(botaoAssumir);
+        acoes.append(botaoAssumir);
+    }
+
+    // A transferência é salva ao selecionar uma opção e fica disponível apenas para gerentes.
+    if (podeGerenciar) {
+        const rotulo = criarElemento("label", "", "Alterar responsável (salva ao selecionar)");
+        campoResponsavel = document.createElement("select");
+        preencherResponsaveis(campoResponsavel);
+        if (chamado.responsavel_id && !pessoa) {
+            const indisponivel = criarElemento("option", "", "Responsável indisponível");
+            indisponivel.value = chamado.responsavel_id;
+            indisponivel.disabled = true;
+            campoResponsavel.append(indisponivel);
+        }
+        campoResponsavel.value = chamado.responsavel_id || "sem-responsavel";
+        campoResponsavel.addEventListener("change", () => registrarAtribuicao(false));
+        controles.push(campoResponsavel);
+        rotulo.append(campoResponsavel);
+        acoes.append(rotulo);
+    }
+
+    bloco.append(acoes);
+    return bloco;
 }
 
 // Cria os campos que o atendente usa para alterar o chamado.
@@ -367,8 +501,10 @@ async function exibirChamados() {
     const usuario = usuarioAtual;
     botaoAtualizar.disabled = true;
     try {
-        const chamados = await carregarChamados();
+        const [chamados, equipe] = await Promise.all([carregarChamados(), carregarAtendentes()]);
         if (consulta !== versaoConsulta || usuario !== usuarioAtual) return;
+        atendentesDisponiveis = equipe;
+        const podeGerenciar = atendente && equipe.some(pessoa => pessoa.id === usuario && pessoa.pode_gerenciar);
 
         // Ordena os registros já carregados no navegador antes de montar os cartões.
         chamados.sort(compararChamados);
@@ -400,6 +536,8 @@ async function exibirChamados() {
             cartao.dataset.problema = normalizarTexto(chamado.problema);
             cartao.dataset.status = statusAtual;
             cartao.dataset.prioridade = prioridadeAtual;
+            // O filtro utiliza o ID do responsável, com um valor especial para a fila livre.
+            cartao.dataset.responsavel = chamado.responsavel_id || "sem-responsavel";
             // Identifica a aba do cartão para alternar a visualização sem consultar novamente o banco.
             cartao.dataset.grupo = chamadoEncerrado(statusAtual) ? "encerrados" : "ativos";
             const flags = criarElemento("div", "flags-chamado", "");
@@ -434,6 +572,8 @@ async function exibirChamados() {
                 cartao.append(criarElemento("p", "prioridade-cliente", "Prioridade informada pelo cliente: " + prioridades[chamado.prioridade_cliente]));
             }
 
+            cartao.append(criarControleResponsavel(chamado, podeGerenciar));
+
             // O atendente recebe os controles de edição. O banco também verifica essa permissão.
             if (atendente) {
                 const edicao = edicoes.get(chamado.id) || criarEdicaoChamado(chamado, prioridadeAtual, statusAtual);
@@ -456,6 +596,7 @@ async function exibirChamados() {
         abaAtivos.disabled = false;
         abaEncerrados.disabled = false;
         atualizarFiltroClientes();
+        atualizarFiltroResponsaveis();
         atualizarContadores();
         aplicarFiltros();
     } catch {
@@ -526,6 +667,9 @@ function mostrarSessao(usuario) {
     versaoConsulta++;
     lista.replaceChildren();
     clientes.replaceChildren();
+    // Remove o diretório e as opções da sessão anterior antes de carregar outra conta.
+    atendentesDisponiveis = [];
+    atualizarFiltroResponsaveis(true);
     // Cada sessão começa com a lista vazia e sem filtros aplicados.
     filtrosChamados.disabled = true;
     abaAtivos.disabled = true;

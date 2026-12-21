@@ -71,9 +71,15 @@ commit;
 
 -- Após criar a estrutura inicial, execute as migrações em supabase/migrations/.
 -- A migração da versão 0.05 adiciona a data de encerramento e seu trigger.
+-- A migração da versão 0.07 adiciona o responsável e as funções de atribuição.
 
 -- Depois de criar sua conta em Authentication > Users, execute separadamente
 -- a instrução abaixo, substituindo o e-mail pelo da sua conta de atendente.
 -- update auth.users
 -- set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"perfil":"atendente"}'::jsonb
 -- where email = 'seu-email@exemplo.com';
+
+-- Para autorizar um atendente a transferir chamados, configure a permissão de gerente.
+-- update auth.users
+-- set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"gerencia_chamados":true}'::jsonb
+-- where email = 'seu-email@exemplo.com' and raw_app_meta_data ->> 'perfil' = 'atendente';

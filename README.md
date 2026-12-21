@@ -1,6 +1,6 @@
 # Controle de Chamados
 
-**Versão atual: 0.06**
+**Versão atual: 0.07**
 
 Sistema web para registrar, acompanhar e gerenciar chamados de suporte. Os clientes podem informar os problemas encontrados e acompanhar o atendimento, enquanto a equipe de suporte administra as prioridades e a situação de cada chamado.
 
@@ -15,11 +15,12 @@ O armazenamento é compartilhado pela internet por meio do Supabase, permitindo 
 - Autenticação com usuário ou e-mail e senha.
 - Controle de acesso por perfil, aplicado no banco de dados.
 - Consulta e atualização automática dos chamados, com opção de atualização manual.
-- Busca por cliente ou problema e filtros combinados de cliente, status e prioridade na lista carregada.
+- Busca por cliente ou problema e filtros combinados de cliente, status, prioridade e responsável na lista carregada.
 - Abas de chamados Ativos e Encerrados, com contadores por grupo e filtros combinados.
 - Contadores de abertos, em andamento, aguardando cliente, urgentes ativos e encerrados.
 - Ordenação dos ativos por prioridade e data de abertura (os mais antigos primeiro), e dos encerrados por data de encerramento (os mais recentes primeiro).
 - Registro automático da data de encerramento no banco e remoção dessa data ao reabrir o chamado.
+- Identificação do atendente responsável, fila de chamados sem responsável e ações de assumir, transferir ou liberar chamados conforme as permissões da conta.
 - Importação de chamados de versões anteriores armazenados no navegador.
 - Interface responsiva para computadores e dispositivos móveis.
 
@@ -48,6 +49,8 @@ O armazenamento é compartilhado pela internet por meio do Supabase, permitindo 
 | Consultar os próprios chamados | Sim | Sim |
 | Consultar todos os chamados | — | Sim |
 | Alterar prioridade e status | — | Sim |
+| Assumir chamados sem responsável | — | Sim |
+| Transferir ou liberar responsáveis | — | Gerente de atribuição |
 | Importar chamados antigos do navegador | — | Sim |
 
 ## Tecnologias utilizadas
@@ -72,7 +75,7 @@ Controle-de-Chamados/
 ├── supabase-config.js   # URL e chave pública do projeto Supabase
 ├── supabase.sql         # Estrutura do banco e políticas de acesso
 ├── supabase/
-│   └── migrations/      # Migrações incrementais do banco de dados
+│   └── migrations/      # Migrações incrementais e funções de atribuição do banco
 ├── server.js            # Servidor JavaScript para execução local
 ├── .gitignore           # Arquivos ignorados pelo Git
 └── README.md            # Documentação e histórico de versões
@@ -110,11 +113,20 @@ Para utilizar uma instância independente do sistema:
 3. Execute os arquivos SQL de [`supabase/migrations/`](supabase/migrations/) em ordem cronológica para incluir as alterações posteriores, como a data de encerramento e seu trigger.
 4. Preencha `supabase-config.js` com a URL e a chave pública (*Publishable key*) do seu projeto.
 5. Em **Authentication → Users**, cadastre as contas de usuários.
-6. Para conceder o perfil de atendente a uma conta existente, execute no SQL Editor a instrução comentada no final de `supabase.sql`, substituindo o endereço de e-mail pelo da conta.
+6. Para conceder o perfil de atendente e, quando necessário, a permissão de gerente de atribuição a uma conta existente, execute as instruções comentadas no final de `supabase.sql`, substituindo o endereço de e-mail pelo da conta.
 
 O controle de acesso aos chamados é aplicado por meio de políticas de Row Level Security (RLS) no banco de dados. Use apenas a chave pública na configuração do navegador e mantenha as chaves administrativas fora do código e do repositório.
 
 ## Histórico de versões
+
+### Versão 0.07 — 21/12/2026
+
+- Registro do responsável pelo chamado com o identificador do atendente, incluindo a possibilidade de manter o chamado sem responsável.
+- Chamados novos e históricos iniciam na fila sem responsável.
+- Exibição do responsável no cartão e botão Assumir chamado para os atendentes.
+- Transferência e liberação de responsáveis por contas com permissão de gerenciamento.
+- Proteção no banco contra atribuições sem permissão e conflitos entre atendentes que tentam assumir o mesmo chamado.
+- Filtro de responsável combinado com busca, cliente, status e prioridade nas duas abas.
 
 ### Versão 0.06 — 21/12/2026
 

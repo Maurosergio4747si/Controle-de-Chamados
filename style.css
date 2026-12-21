@@ -200,10 +200,10 @@ button:disabled { opacity: 0.6; cursor: wait; }
 
 .aba-chamados[aria-pressed="true"] .total-aba { background: #fff; color: #1761a6; }
 
-/* Organiza status, prioridade e cliente em três colunas, com a busca em toda a largura. */
+/* Organiza os quatro seletores em duas linhas, com a busca em toda a largura. */
 .filtros-chamados {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     min-width: 0;
     margin: 18px 0 0;
@@ -293,6 +293,30 @@ button:disabled { opacity: 0.6; cursor: wait; }
     line-height: 1.5;
 }
 
+/* Área de identificação e atribuição, separada dos campos de prioridade e status. */
+.responsavel-chamado {
+    margin-top: 14px;
+    padding: 12px;
+    background: #f5f8fb;
+    border: 1px solid #dce3ec;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.acoes-responsavel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.acoes-responsavel label { flex: 1 1 180px; min-width: 0; margin: 0; }
+.acoes-responsavel select { margin-top: 6px; padding: 9px; font-weight: 400; }
+.botao-assumir { background: #edf4fb; color: #1761a6; border: 1px solid #c6d8ec; padding: 9px 13px; }
+.botao-assumir:hover { background: #dceafa; }
+
 /* Campos e botão de edição apresentados ao atendente. */
 .edicao-chamado {
     display: grid;
@@ -329,11 +353,6 @@ button:disabled { opacity: 0.6; cursor: wait; }
     color: #5c6b7d;
     font-size: 14px;
     line-height: 1.6;
-}
-
-/* Permite quebrar a linha dos seletores quando o painel fica mais estreito. */
-@media (max-width: 1000px) {
-    .filtros-chamados { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Em telas menores, o formulário e a lista passam a ocupar a largura disponível. */
