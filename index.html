@@ -92,8 +92,30 @@
             </div>
             <!-- A importação fica disponível ao atendente quando existem registros locais antigos. -->
             <button type="button" id="importar" class="botao-editar" hidden>Importar chamados deste navegador</button>
+            <!-- Os filtros ficam disponíveis após a primeira consulta dos chamados. -->
+            <fieldset id="filtros-chamados" class="filtros-chamados" aria-label="Filtros de chamados" disabled>
+                <div class="filtro-busca">
+                    <label for="busca-chamados">Buscar chamado</label>
+                    <input type="search" id="busca-chamados" placeholder="Digite o cliente ou problema">
+                </div>
+                <div>
+                    <label for="filtro-status">Status</label>
+                    <select id="filtro-status">
+                        <option value="">Todos</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="filtro-prioridade">Prioridade</label>
+                    <select id="filtro-prioridade">
+                        <option value="">Todos</option>
+                    </select>
+                </div>
+                <button type="button" id="limpar-filtros" class="botao-editar">Limpar filtros</button>
+            </fieldset>
             <p id="aviso-lista" class="aviso-lista" role="status"></p>
             <div id="lista-chamados" class="lista-chamados"></div>
+            <!-- Mensagem exibida quando a lista carregada não possui resultados visíveis. -->
+            <p id="sem-resultados" class="lista-vazia" role="status" hidden></p>
         </section>
         </div>
     </main>

@@ -15,6 +15,13 @@ const acesso = document.getElementById("acesso");
 const painel = document.getElementById("painel");
 const sessao = document.getElementById("sessao");
 const perfil = document.getElementById("perfil");
+// Elementos dos filtros e mensagem de resultado vazio.
+const filtrosChamados = document.getElementById("filtros-chamados");
+const buscaChamados = document.getElementById("busca-chamados");
+const filtroStatus = document.getElementById("filtro-status");
+const filtroPrioridade = document.getElementById("filtro-prioridade");
+const botaoLimparFiltros = document.getElementById("limpar-filtros");
+const semResultados = document.getElementById("sem-resultados");
 
 // Identifica registros de versões antigas que ainda podem existir no localStorage.
 const chaveLocal = "controle-chamados:";
@@ -50,6 +57,67 @@ function adicionarOpcoes(campo, opcoes) {
 }
 
 adicionarOpcoes(prioridadeInicial, prioridades);
+// Reutiliza as mesmas opções do cadastro e da edição, mantendo "Todos" como primeira opção.
+adicionarOpcoes(filtroStatus, statusChamados);
+adicionarOpcoes(filtroPrioridade, prioridades);
+
+// Padroniza os textos da busca para ignorar maiúsculas, minúsculas e acentos.
+function normalizarTexto(texto) {
+    return texto.trim().toLocaleLowerCase("pt-BR")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+// Filtra os cartões já existentes na página, sem consultar novamente o Supabase.
+function aplicarFiltros() {
+    if (filtrosChamados.disabled) return;
+
+    const termo = normalizarTexto(buscaChamados.value);
+    const status = filtroStatus.value;
+    const prioridade = filtroPrioridade.value;
+    const cartoes = lista.querySelectorAll(".chamado");
+    let visiveis = 0;
+
+    for (const cartao of cartoes) {
+        // O texto pode corresponder ao cliente OU ao problema.
+        const correspondeBusca = cartao.dataset.cliente.includes(termo)
+            || cartao.dataset.problema.includes(termo);
+        // Um seletor vazio representa a opção Todos e aceita qualquer valor.
+        const correspondeStatus = !status || cartao.dataset.status === status;
+        const correspondePrioridade = !prioridade || cartao.dataset.prioridade === prioridade;
+
+        // O cartão só aparece quando os três critérios são atendidos ao mesmo tempo.
+        const corresponde = correspondeBusca && correspondeStatus && correspondePrioridade;
+        cartao.hidden = !corresponde;
+        if (corresponde) visiveis++;
+    }
+
+    // Informa quantos chamados estão visíveis e mostra uma mensagem quando não houver resultados.
+    const total = cartoes.length;
+    if (termo || status || prioridade) {
+        quantidade.textContent = `Exibindo ${visiveis} de ${total} ${total === 1 ? "chamado" : "chamados"}`;
+    } else {
+        quantidade.textContent = total === 1 ? "1 chamado registrado" : `${total} chamados registrados`;
+    }
+
+    semResultados.hidden = visiveis > 0;
+    semResultados.textContent = total === 0
+        ? "Nenhum chamado registrado."
+        : "Nenhum chamado encontrado. Tente alterar ou limpar os filtros.";
+}
+
+// Restaura a busca vazia e a opção Todos nos dois seletores.
+function limparFiltros() {
+    buscaChamados.value = "";
+    filtroStatus.value = "";
+    filtroPrioridade.value = "";
+    aplicarFiltros();
+}
+
+// O evento input reage à digitação e change reage à troca de uma opção.
+buscaChamados.addEventListener("input", aplicarFiltros);
+filtroStatus.addEventListener("change", aplicarFiltros);
+filtroPrioridade.addEventListener("change", aplicarFiltros);
+botaoLimparFiltros.addEventListener("click", limparFiltros);
 
 // Consulta o banco compartilhado. As políticas RLS no Supabase limitam os registros de cada conta.
 async function carregarChamados() {
@@ -175,13 +243,6 @@ async function exibirChamados() {
         clientes.replaceChildren();
         avisoLista.textContent = "";
         avisoLista.classList.remove("erro");
-        quantidade.textContent = chamados.length === 1
-            ? "1 chamado registrado"
-            : chamados.length + " chamados registrados";
-
-        if (chamados.length === 0) {
-            lista.append(criarElemento("p", "lista-vazia", "Nenhum chamado registrado."));
-        }
 
         // Constrói um cartão por chamado e usa a data de abertura armazenada no banco.
         for (const chamado of chamados) {
@@ -193,6 +254,11 @@ async function exibirChamados() {
             // As classes CSS determinam as cores dos indicadores de prioridade e status.
             const prioridadeAtual = Object.hasOwn(prioridades, chamado.prioridade) ? chamado.prioridade : "";
             const statusAtual = Object.hasOwn(statusChamados, chamado.status) ? chamado.status : "aberto";
+            // Guarda os valores de busca no próprio cartão, evitando novas consultas durante a filtragem.
+            cartao.dataset.cliente = normalizarTexto(chamado.cliente);
+            cartao.dataset.problema = normalizarTexto(chamado.problema);
+            cartao.dataset.status = statusAtual;
+            cartao.dataset.prioridade = prioridadeAtual;
             const flags = criarElemento("div", "flags-chamado", "");
             flags.append(
                 criarElemento("span", "flag prioridade-" + (prioridadeAtual || "indefinida"),
@@ -229,11 +295,16 @@ async function exibirChamados() {
             opcao.value = nome;
             clientes.append(opcao);
         }
+
+        // Reaplica os filtros atuais após carregar dados novos do banco.
+        filtrosChamados.disabled = false;
+        aplicarFiltros();
     } catch {
         if (consulta !== versaoConsulta || usuario !== usuarioAtual) return;
         avisoLista.textContent = "Não foi possível carregar os chamados salvos.";
         avisoLista.classList.add("erro");
-        quantidade.textContent = "Chamados indisponíveis";
+        // Se a primeira consulta falhar, mantém os filtros desativados até uma atualização bem-sucedida.
+        if (filtrosChamados.disabled) quantidade.textContent = "Chamados indisponíveis";
     } finally {
         if (consulta === versaoConsulta) botaoAtualizar.disabled = false;
     }
@@ -296,6 +367,10 @@ function mostrarSessao(usuario) {
     versaoConsulta++;
     lista.replaceChildren();
     clientes.replaceChildren();
+    // Cada sessão começa com a lista vazia e sem filtros aplicados.
+    filtrosChamados.disabled = true;
+    limparFiltros();
+    semResultados.hidden = true;
     formulario.reset();
     mensagem.textContent = "";
     avisoLista.textContent = "";

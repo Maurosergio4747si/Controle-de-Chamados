@@ -145,6 +145,22 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .mensagem:not(:empty), .aviso-lista:not(:empty) { margin-top: 14px; }
 .erro { color: #b12d28; }
 
+/* Organiza os filtros em duas colunas, com a busca ocupando toda a largura. */
+.filtros-chamados {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    min-width: 0;
+    margin: 18px 0 0;
+    padding: 14px 0 0;
+    border: 0;
+    border-top: 1px solid #dce3ec;
+}
+
+.filtro-busca { grid-column: 1 / -1; }
+.filtros-chamados .botao-editar { justify-self: end; }
+.filtros-chamados:disabled { opacity: 0.6; }
+
 /* Lista e cartões criados dinamicamente pelo script.js. */
 .lista-chamados {
     display: grid;
@@ -259,6 +275,9 @@ button:disabled { opacity: 0.6; cursor: wait; }
 
 /* Empilha os campos de edição em celulares mais estreitos. */
 @media (max-width: 440px) {
+    /* Em telas pequenas, os filtros ocupam uma coluna para facilitar o preenchimento. */
+    .filtros-chamados { grid-template-columns: 1fr; }
+    .filtros-chamados .botao-editar { justify-self: stretch; }
     .edicao-chamado { grid-template-columns: 1fr; }
     .botao-editar { justify-self: stretch; }
 }
