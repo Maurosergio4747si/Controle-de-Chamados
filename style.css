@@ -63,6 +63,26 @@ h1 { font-size: 28px; font-weight: 650; }
     padding: 32px 0;
 }
 
+/* Os indicadores ocupam toda a largura do painel, acima do formulário e da lista. */
+.resumo-chamados {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+}
+
+.indicador-resumo {
+    background: #fff;
+    border: 1px solid #dce3ec;
+    border-radius: 8px;
+    padding: 14px 16px;
+}
+
+.indicador-resumo dt { font-size: 13px; color: #5c6b7d; line-height: 1.4; }
+.indicador-resumo dd { margin: 6px 0 0; font-size: 26px; font-weight: 650; }
+.indicador-urgentes dd { color: #ad2525; }
+
 /* Aparência compartilhada pelos cartões de login, abertura e consulta. */
 .cartao {
     background: #fff;
@@ -144,6 +164,41 @@ button:disabled { opacity: 0.6; cursor: wait; }
 
 .mensagem:not(:empty), .aviso-lista:not(:empty) { margin-top: 14px; }
 .erro { color: #b12d28; }
+
+/* As abas possuem um destaque próprio e exibem o total de chamados de cada grupo. */
+.abas-chamados {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 18px;
+}
+
+.aba-chamados {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: #46566a;
+    background: #f2f5f9;
+    border: 1px solid #dce3ec;
+    padding: 10px 12px;
+}
+
+.aba-chamados[aria-pressed="true"] {
+    background: #1761a6;
+    color: #fff;
+    border-color: #1761a6;
+}
+
+.total-aba {
+    border-radius: 5px;
+    background: #dce3ec;
+    color: #20314a;
+    padding: 3px 7px;
+    font-size: 12px;
+}
+
+.aba-chamados[aria-pressed="true"] .total-aba { background: #fff; color: #1761a6; }
 
 /* Organiza os filtros em duas colunas, com a busca ocupando toda a largura. */
 .filtros-chamados {
@@ -228,6 +283,14 @@ button:disabled { opacity: 0.6; cursor: wait; }
     font-size: 12px;
 }
 
+/* Identifica a data efetiva de encerramento, separada da data de abertura. */
+.data-encerramento {
+    margin-top: 12px;
+    color: #46566a;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
 /* Campos e botão de edição apresentados ao atendente. */
 .edicao-chamado {
     display: grid;
@@ -269,6 +332,7 @@ button:disabled { opacity: 0.6; cursor: wait; }
 /* Em telas menores, o formulário e a lista passam a ocupar a largura disponível. */
 @media (max-width: 760px) {
     .painel { grid-template-columns: 1fr; padding: 20px 0; }
+    .resumo-chamados { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .container { width: calc(100% - 28px); }
     .cartao { padding: 20px; }
 }

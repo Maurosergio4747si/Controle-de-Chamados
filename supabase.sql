@@ -69,6 +69,9 @@ create policy chamados_editar on public.chamados
 
 commit;
 
+-- Após criar a estrutura inicial, execute as migrações em supabase/migrations/.
+-- A migração da versão 0.05 adiciona a data de encerramento e seu trigger.
+
 -- Depois de criar sua conta em Authentication > Users, execute separadamente
 -- a instrução abaixo, substituindo o e-mail pelo da sua conta de atendente.
 -- update auth.users

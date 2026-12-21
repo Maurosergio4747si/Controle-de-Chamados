@@ -22,6 +22,10 @@ const filtroStatus = document.getElementById("filtro-status");
 const filtroPrioridade = document.getElementById("filtro-prioridade");
 const botaoLimparFiltros = document.getElementById("limpar-filtros");
 const semResultados = document.getElementById("sem-resultados");
+// As duas abas e todos os indicadores usam os dados da mesma lista de cartões.
+const abaAtivos = document.getElementById("aba-ativos");
+const abaEncerrados = document.getElementById("aba-encerrados");
+const indicadoresResumo = document.querySelectorAll("[data-contador]");
 
 // Identifica registros de versões antigas que ainda podem existir no localStorage.
 const chaveLocal = "controle-chamados:";
@@ -30,6 +34,7 @@ let banco;
 let usuarioAtual = null;
 let atendente = false;
 let versaoConsulta = 0;
+let abaAtual = null;
 
 // Valores armazenados no banco e respectivos textos apresentados ao usuário.
 const prioridades = {
@@ -55,6 +60,11 @@ const statusChamados = {
     cancelado: "Cancelado"
 };
 
+// Identifica os estados encerrados para reutilizar a mesma regra em toda a interface.
+function chamadoEncerrado(status) {
+    return status === "finalizado" || status === "cancelado";
+}
+
 // Monta as opções dos campos de seleção de acordo com os valores disponíveis.
 function adicionarOpcoes(campo, opcoes) {
     for (const [valor, texto] of Object.entries(opcoes)) {
@@ -65,9 +75,58 @@ function adicionarOpcoes(campo, opcoes) {
 }
 
 adicionarOpcoes(prioridadeInicial, prioridades);
-// Reutiliza as mesmas opções do cadastro e da edição, mantendo "Todos" como primeira opção.
-adicionarOpcoes(filtroStatus, statusChamados);
+// Reutiliza as prioridades do cadastro também no filtro, mantendo a primeira opção Todos.
 adicionarOpcoes(filtroPrioridade, prioridades);
+
+// Atualiza os totais de todos os cartões carregados, independentemente da aba ou dos filtros.
+function atualizarContadores() {
+    const totais = {
+        aberto: 0,
+        "em-andamento": 0,
+        "aguardando-cliente": 0,
+        ativos: 0,
+        urgentes: 0,
+        encerrados: 0
+    };
+
+    for (const cartao of lista.querySelectorAll(".chamado")) {
+        if (chamadoEncerrado(cartao.dataset.status)) {
+            totais.encerrados++;
+        } else {
+            totais.ativos++;
+            totais[cartao.dataset.status]++;
+            // A prioridade urgente é contada somente entre os chamados ativos.
+            if (cartao.dataset.prioridade === "urgente") totais.urgentes++;
+        }
+    }
+
+    // Elementos com o mesmo data-contador exibem o mesmo total, inclusive nas abas.
+    for (const indicador of indicadoresResumo) {
+        indicador.textContent = filtrosChamados.disabled ? "—" : totais[indicador.dataset.contador];
+    }
+}
+
+// Alterna a aba e oferece somente os status pertencentes ao grupo selecionado.
+function selecionarAba(aba) {
+    if (abaAtual === aba) return;
+    abaAtual = aba;
+    abaAtivos.setAttribute("aria-pressed", aba === "ativos");
+    abaEncerrados.setAttribute("aria-pressed", aba === "encerrados");
+
+    const opcaoTodos = criarElemento("option", "", "Todos");
+    opcaoTodos.value = "";
+    filtroStatus.replaceChildren(opcaoTodos);
+    const opcoes = {};
+    for (const [status, texto] of Object.entries(statusChamados)) {
+        if (chamadoEncerrado(status) === (aba === "encerrados")) {
+            opcoes[status] = texto;
+        }
+    }
+    adicionarOpcoes(filtroStatus, opcoes);
+    // O status volta para Todos; busca e prioridade continuam selecionadas.
+    filtroStatus.value = "";
+    aplicarFiltros();
+}
 
 // Padroniza os textos da busca para ignorar maiúsculas, minúsculas e acentos.
 function normalizarTexto(texto) {
@@ -83,9 +142,13 @@ function aplicarFiltros() {
     const status = filtroStatus.value;
     const prioridade = filtroPrioridade.value;
     const cartoes = lista.querySelectorAll(".chamado");
+    let total = 0;
     let visiveis = 0;
 
     for (const cartao of cartoes) {
+        // Conta somente os cartões pertencentes à aba atual para o contador de resultados.
+        const pertenceAba = cartao.dataset.grupo === abaAtual;
+        if (pertenceAba) total++;
         // O texto pode corresponder ao cliente OU ao problema.
         const correspondeBusca = cartao.dataset.cliente.includes(termo)
             || cartao.dataset.problema.includes(termo);
@@ -93,23 +156,23 @@ function aplicarFiltros() {
         const correspondeStatus = !status || cartao.dataset.status === status;
         const correspondePrioridade = !prioridade || cartao.dataset.prioridade === prioridade;
 
-        // O cartão só aparece quando os três critérios são atendidos ao mesmo tempo.
-        const corresponde = correspondeBusca && correspondeStatus && correspondePrioridade;
+        // O cartão precisa pertencer à aba atual e atender aos três critérios de filtragem.
+        const corresponde = pertenceAba && correspondeBusca && correspondeStatus && correspondePrioridade;
         cartao.hidden = !corresponde;
         if (corresponde) visiveis++;
     }
 
     // Informa quantos chamados estão visíveis e mostra uma mensagem quando não houver resultados.
-    const total = cartoes.length;
     if (termo || status || prioridade) {
         quantidade.textContent = `Exibindo ${visiveis} de ${total} ${total === 1 ? "chamado" : "chamados"}`;
     } else {
-        quantidade.textContent = total === 1 ? "1 chamado registrado" : `${total} chamados registrados`;
+        quantidade.textContent = total === 1 ? "1 chamado nesta aba" : `${total} chamados nesta aba`;
     }
 
     semResultados.hidden = visiveis > 0;
+    const mensagemVazia = abaAtual === "ativos" ? "Nenhum chamado ativo." : "Nenhum chamado encerrado.";
     semResultados.textContent = total === 0
-        ? "Nenhum chamado registrado."
+        ? mensagemVazia
         : "Nenhum chamado encontrado. Tente alterar ou limpar os filtros.";
 }
 
@@ -126,15 +189,26 @@ buscaChamados.addEventListener("input", aplicarFiltros);
 filtroStatus.addEventListener("change", aplicarFiltros);
 filtroPrioridade.addEventListener("change", aplicarFiltros);
 botaoLimparFiltros.addEventListener("click", limparFiltros);
+// Trocar de aba só filtra os cartões existentes, sem fazer uma nova consulta.
+abaAtivos.addEventListener("click", () => selecionarAba("ativos"));
+abaEncerrados.addEventListener("click", () => selecionarAba("encerrados"));
+selecionarAba("ativos");
 
-// Define a ordem de dois chamados usando status, prioridade atual e data de abertura.
+// Agrupa por status e ordena os ativos por prioridade e os encerrados pela data de encerramento.
 function compararChamados(a, b) {
-    const encerradoA = a.status === "finalizado" || a.status === "cancelado";
-    const encerradoB = b.status === "finalizado" || b.status === "cancelado";
+    const encerradoA = chamadoEncerrado(a.status);
+    const encerradoB = chamadoEncerrado(b.status);
 
     // Chamados encerrados ficam depois dos ativos, independentemente da prioridade.
     if (encerradoA !== encerradoB) {
         return encerradoA ? 1 : -1;
+    }
+
+    // Encerrados mais recentes aparecem primeiro; registros sem data conhecida ficam no final.
+    if (encerradoA) {
+        const dataA = a.encerrado_em ? Date.parse(a.encerrado_em) : -Infinity;
+        const dataB = b.encerrado_em ? Date.parse(b.encerrado_em) : -Infinity;
+        return dataA === dataB ? 0 : dataB - dataA;
     }
 
     // O peso 5 mantém os chamados antigos sem prioridade depois das prioridades definidas.
@@ -156,7 +230,7 @@ async function carregarChamados() {
     // Busca em páginas de 500 da mais recente para a mais antiga. A ordem visual é definida depois.
     for (let inicio = 0; ; inicio += tamanhoPagina) {
         const { data, error } = await banco.from("chamados")
-            .select("id, cliente, problema, descricao, prioridade, prioridade_cliente, status, criado_em")
+            .select("id, cliente, problema, descricao, prioridade, prioridade_cliente, status, criado_em, encerrado_em")
             .order("criado_em", { ascending: false })
             .order("id", { ascending: false })
             .range(inicio, inicio + tamanhoPagina - 1);
@@ -228,7 +302,7 @@ function criarEdicaoChamado(chamado, prioridadeAtual, statusAtual) {
         botao.disabled = true;
 
         try {
-            // Atualiza somente a prioridade atual e o status do registro identificado pelo ID.
+            // Atualiza prioridade e status; o trigger do Supabase controla a data de encerramento.
             const { data, error } = await banco.from("chamados")
                 .update({ prioridade: campoPrioridade.value || null, status: campoStatus.value })
                 .eq("id", chamado.id).select("id").single();
@@ -291,6 +365,8 @@ async function exibirChamados() {
             cartao.dataset.problema = normalizarTexto(chamado.problema);
             cartao.dataset.status = statusAtual;
             cartao.dataset.prioridade = prioridadeAtual;
+            // Identifica a aba do cartão para alternar a visualização sem consultar novamente o banco.
+            cartao.dataset.grupo = chamadoEncerrado(statusAtual) ? "encerrados" : "ativos";
             const flags = criarElemento("div", "flags-chamado", "");
             flags.append(
                 criarElemento("span", "flag prioridade-" + (prioridadeAtual || "indefinida"),
@@ -305,6 +381,18 @@ async function exibirChamados() {
                 criarElemento("h3", "", chamado.problema),
                 criarElemento("p", "chamado-descricao", chamado.descricao)
             );
+
+            // Mostra a data registrada pelo banco apenas nos chamados encerrados.
+            if (chamadoEncerrado(statusAtual)) {
+                const dataEncerramento = criarElemento("p", "data-encerramento", "Data de encerramento não registrada.");
+                if (chamado.encerrado_em) {
+                    dataEncerramento.textContent = "Encerrado em: ";
+                    const horarioEncerramento = criarElemento("time", "", new Date(chamado.encerrado_em).toLocaleString("pt-BR"));
+                    horarioEncerramento.dateTime = chamado.encerrado_em;
+                    dataEncerramento.append(horarioEncerramento);
+                }
+                cartao.append(dataEncerramento);
+            }
 
             // Exibe a prioridade original do cliente quando o atendente a reclassifica.
             if (Object.hasOwn(prioridades, chamado.prioridade_cliente) && chamado.prioridade_cliente !== prioridadeAtual) {
@@ -328,8 +416,11 @@ async function exibirChamados() {
             clientes.append(opcao);
         }
 
-        // Reaplica os filtros atuais após carregar dados novos do banco.
+        // Atualiza os totais e reaplica os filtros da aba selecionada após carregar dados novos.
         filtrosChamados.disabled = false;
+        abaAtivos.disabled = false;
+        abaEncerrados.disabled = false;
+        atualizarContadores();
         aplicarFiltros();
     } catch {
         if (consulta !== versaoConsulta || usuario !== usuarioAtual) return;
@@ -401,8 +492,12 @@ function mostrarSessao(usuario) {
     clientes.replaceChildren();
     // Cada sessão começa com a lista vazia e sem filtros aplicados.
     filtrosChamados.disabled = true;
+    abaAtivos.disabled = true;
+    abaEncerrados.disabled = true;
+    selecionarAba("ativos");
     limparFiltros();
     semResultados.hidden = true;
+    atualizarContadores();
     formulario.reset();
     mensagem.textContent = "";
     avisoLista.textContent = "";

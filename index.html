@@ -49,6 +49,29 @@
         </section>
         <!-- O painel é exibido pelo JavaScript após a autenticação. -->
         <div id="painel" class="container painel" hidden>
+        <!-- Resumo calculado com todos os chamados disponíveis para a conta autenticada. -->
+        <dl class="resumo-chamados" aria-label="Resumo dos chamados">
+            <div class="indicador-resumo">
+                <dt>Abertos</dt>
+                <dd data-contador="aberto">—</dd>
+            </div>
+            <div class="indicador-resumo">
+                <dt>Em andamento</dt>
+                <dd data-contador="em-andamento">—</dd>
+            </div>
+            <div class="indicador-resumo">
+                <dt>Aguardando cliente</dt>
+                <dd data-contador="aguardando-cliente">—</dd>
+            </div>
+            <div class="indicador-resumo indicador-urgentes">
+                <dt>Urgentes ativos</dt>
+                <dd data-contador="urgentes">—</dd>
+            </div>
+            <div class="indicador-resumo">
+                <dt>Encerrados</dt>
+                <dd data-contador="encerrados">—</dd>
+            </div>
+        </dl>
         <!-- Formulário utilizado pelo cliente ou atendente para abrir um chamado. -->
         <section class="cartao" aria-labelledby="titulo-formulario">
             <h2 id="titulo-formulario">Novo chamado</h2>
@@ -92,6 +115,15 @@
             </div>
             <!-- A importação fica disponível ao atendente quando existem registros locais antigos. -->
             <button type="button" id="importar" class="botao-editar" hidden>Importar chamados deste navegador</button>
+            <!-- As abas possuem totais próprios e selecionam quais cartões a lista deve exibir. -->
+            <div class="abas-chamados" role="group" aria-label="Grupo de chamados">
+                <button type="button" id="aba-ativos" class="aba-chamados" aria-pressed="true" aria-controls="lista-chamados" disabled>
+                    Ativos <span class="total-aba" data-contador="ativos">—</span>
+                </button>
+                <button type="button" id="aba-encerrados" class="aba-chamados" aria-pressed="false" aria-controls="lista-chamados" disabled>
+                    Encerrados <span class="total-aba" data-contador="encerrados">—</span>
+                </button>
+            </div>
             <!-- Os filtros ficam disponíveis após a primeira consulta dos chamados. -->
             <fieldset id="filtros-chamados" class="filtros-chamados" aria-label="Filtros de chamados" disabled>
                 <div class="filtro-busca">
