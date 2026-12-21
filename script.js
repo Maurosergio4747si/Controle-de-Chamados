@@ -39,6 +39,14 @@ const prioridades = {
     urgente: "Urgente"
 };
 
+// Quanto menor o peso da prioridade, mais acima o chamado aparece na lista.
+const ordemPrioridades = {
+    urgente: 1,
+    alta: 2,
+    media: 3,
+    baixa: 4
+};
+
 const statusChamados = {
     aberto: "Aberto",
     "em-andamento": "Em andamento",
@@ -118,6 +126,27 @@ buscaChamados.addEventListener("input", aplicarFiltros);
 filtroStatus.addEventListener("change", aplicarFiltros);
 filtroPrioridade.addEventListener("change", aplicarFiltros);
 botaoLimparFiltros.addEventListener("click", limparFiltros);
+
+// Define a ordem de dois chamados usando status, prioridade atual e data de abertura.
+function compararChamados(a, b) {
+    const encerradoA = a.status === "finalizado" || a.status === "cancelado";
+    const encerradoB = b.status === "finalizado" || b.status === "cancelado";
+
+    // Chamados encerrados ficam depois dos ativos, independentemente da prioridade.
+    if (encerradoA !== encerradoB) {
+        return encerradoA ? 1 : -1;
+    }
+
+    // O peso 5 mantém os chamados antigos sem prioridade depois das prioridades definidas.
+    const pesoA = ordemPrioridades[a.prioridade] ?? 5;
+    const pesoB = ordemPrioridades[b.prioridade] ?? 5;
+    if (pesoA !== pesoB) {
+        return pesoA - pesoB;
+    }
+
+    // Em caso de empate, compara as datas em milissegundos para mostrar os mais novos primeiro.
+    return Date.parse(b.criado_em) - Date.parse(a.criado_em);
+}
 
 // Consulta o banco compartilhado. As políticas RLS no Supabase limitam os registros de cada conta.
 async function carregarChamados() {
@@ -233,6 +262,9 @@ async function exibirChamados() {
     try {
         const chamados = await carregarChamados();
         if (consulta !== versaoConsulta || usuario !== usuarioAtual) return;
+
+        // Ordena os registros já carregados no navegador antes de montar os cartões.
+        chamados.sort(compararChamados);
 
         // Preserva alterações ainda não salvas enquanto atualiza a lista.
         const edicoes = new Map();
