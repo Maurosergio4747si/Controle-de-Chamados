@@ -200,10 +200,10 @@ button:disabled { opacity: 0.6; cursor: wait; }
 
 .aba-chamados[aria-pressed="true"] .total-aba { background: #fff; color: #1761a6; }
 
-/* Organiza os filtros em duas colunas, com a busca ocupando toda a largura. */
+/* Organiza status, prioridade e cliente em três colunas, com a busca em toda a largura. */
 .filtros-chamados {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
     min-width: 0;
     margin: 18px 0 0;
@@ -213,6 +213,8 @@ button:disabled { opacity: 0.6; cursor: wait; }
 }
 
 .filtro-busca { grid-column: 1 / -1; }
+/* Nomes longos de clientes ficam limitados à largura da coluna do seletor. */
+.filtros-chamados > div { min-width: 0; }
 .filtros-chamados .botao-editar { justify-self: end; }
 .filtros-chamados:disabled { opacity: 0.6; }
 
@@ -327,6 +329,11 @@ button:disabled { opacity: 0.6; cursor: wait; }
     color: #5c6b7d;
     font-size: 14px;
     line-height: 1.6;
+}
+
+/* Permite quebrar a linha dos seletores quando o painel fica mais estreito. */
+@media (max-width: 1000px) {
+    .filtros-chamados { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Em telas menores, o formulário e a lista passam a ocupar a largura disponível. */

@@ -20,6 +20,7 @@ const filtrosChamados = document.getElementById("filtros-chamados");
 const buscaChamados = document.getElementById("busca-chamados");
 const filtroStatus = document.getElementById("filtro-status");
 const filtroPrioridade = document.getElementById("filtro-prioridade");
+const filtroCliente = document.getElementById("filtro-cliente");
 const botaoLimparFiltros = document.getElementById("limpar-filtros");
 const semResultados = document.getElementById("sem-resultados");
 // As duas abas e todos os indicadores usam os dados da mesma lista de cartões.
@@ -106,6 +107,31 @@ function atualizarContadores() {
     }
 }
 
+// Gera as opções de cliente a partir dos cartões da aba atual, sem repetir nomes.
+function atualizarFiltroClientes(redefinir = false) {
+    const clienteSelecionado = redefinir ? "" : filtroCliente.value;
+    const nomes = new Set();
+
+    for (const cartao of lista.querySelectorAll(".chamado")) {
+        if (cartao.dataset.grupo === abaAtual) {
+            nomes.add(cartao.dataset.nomeCliente);
+        }
+    }
+
+    // A primeira opção vazia representa Todos; as demais são ordenadas alfabeticamente.
+    const opcaoTodos = criarElemento("option", "", "Todos");
+    opcaoTodos.value = "";
+    filtroCliente.replaceChildren(opcaoTodos);
+    for (const nome of [...nomes].sort((a, b) => a.localeCompare(b, "pt-BR"))) {
+        const opcao = criarElemento("option", "", nome);
+        opcao.value = nome;
+        filtroCliente.append(opcao);
+    }
+
+    // Mantém a seleção durante uma atualização da lista, se o cliente ainda estiver na aba.
+    filtroCliente.value = nomes.has(clienteSelecionado) ? clienteSelecionado : "";
+}
+
 // Alterna a aba e oferece somente os status pertencentes ao grupo selecionado.
 function selecionarAba(aba) {
     if (abaAtual === aba) return;
@@ -123,8 +149,9 @@ function selecionarAba(aba) {
         }
     }
     adicionarOpcoes(filtroStatus, opcoes);
-    // O status volta para Todos; busca e prioridade continuam selecionadas.
+    // Status e cliente voltam para Todos; busca e prioridade continuam selecionadas.
     filtroStatus.value = "";
+    atualizarFiltroClientes(true);
     aplicarFiltros();
 }
 
@@ -141,6 +168,7 @@ function aplicarFiltros() {
     const termo = normalizarTexto(buscaChamados.value);
     const status = filtroStatus.value;
     const prioridade = filtroPrioridade.value;
+    const cliente = filtroCliente.value;
     const cartoes = lista.querySelectorAll(".chamado");
     let total = 0;
     let visiveis = 0;
@@ -155,15 +183,18 @@ function aplicarFiltros() {
         // Um seletor vazio representa a opção Todos e aceita qualquer valor.
         const correspondeStatus = !status || cartao.dataset.status === status;
         const correspondePrioridade = !prioridade || cartao.dataset.prioridade === prioridade;
+        // O seletor de cliente compara o nome completo; Todos aceita qualquer cliente.
+        const correspondeCliente = !cliente || cartao.dataset.nomeCliente === cliente;
 
-        // O cartão precisa pertencer à aba atual e atender aos três critérios de filtragem.
-        const corresponde = pertenceAba && correspondeBusca && correspondeStatus && correspondePrioridade;
+        // O cartão precisa pertencer à aba atual e atender a todos os filtros selecionados.
+        const corresponde = pertenceAba && correspondeBusca && correspondeStatus
+            && correspondePrioridade && correspondeCliente;
         cartao.hidden = !corresponde;
         if (corresponde) visiveis++;
     }
 
     // Informa quantos chamados estão visíveis e mostra uma mensagem quando não houver resultados.
-    if (termo || status || prioridade) {
+    if (termo || status || prioridade || cliente) {
         quantidade.textContent = `Exibindo ${visiveis} de ${total} ${total === 1 ? "chamado" : "chamados"}`;
     } else {
         quantidade.textContent = total === 1 ? "1 chamado nesta aba" : `${total} chamados nesta aba`;
@@ -176,11 +207,12 @@ function aplicarFiltros() {
         : "Nenhum chamado encontrado. Tente alterar ou limpar os filtros.";
 }
 
-// Restaura a busca vazia e a opção Todos nos dois seletores.
+// Restaura a busca vazia e a opção Todos nos três seletores.
 function limparFiltros() {
     buscaChamados.value = "";
     filtroStatus.value = "";
     filtroPrioridade.value = "";
+    filtroCliente.value = "";
     aplicarFiltros();
 }
 
@@ -188,6 +220,7 @@ function limparFiltros() {
 buscaChamados.addEventListener("input", aplicarFiltros);
 filtroStatus.addEventListener("change", aplicarFiltros);
 filtroPrioridade.addEventListener("change", aplicarFiltros);
+filtroCliente.addEventListener("change", aplicarFiltros);
 botaoLimparFiltros.addEventListener("click", limparFiltros);
 // Trocar de aba só filtra os cartões existentes, sem fazer uma nova consulta.
 abaAtivos.addEventListener("click", () => selecionarAba("ativos"));
@@ -362,6 +395,8 @@ async function exibirChamados() {
             const statusAtual = Object.hasOwn(statusChamados, chamado.status) ? chamado.status : "aberto";
             // Guarda os valores de busca no próprio cartão, evitando novas consultas durante a filtragem.
             cartao.dataset.cliente = normalizarTexto(chamado.cliente);
+            // Preserva o nome cadastrado para montar e comparar as opções do filtro de cliente.
+            cartao.dataset.nomeCliente = chamado.cliente.trim();
             cartao.dataset.problema = normalizarTexto(chamado.problema);
             cartao.dataset.status = statusAtual;
             cartao.dataset.prioridade = prioridadeAtual;
@@ -416,10 +451,11 @@ async function exibirChamados() {
             clientes.append(opcao);
         }
 
-        // Atualiza os totais e reaplica os filtros da aba selecionada após carregar dados novos.
+        // Atualiza as opções, os totais e os resultados após carregar dados novos.
         filtrosChamados.disabled = false;
         abaAtivos.disabled = false;
         abaEncerrados.disabled = false;
+        atualizarFiltroClientes();
         atualizarContadores();
         aplicarFiltros();
     } catch {
@@ -495,6 +531,8 @@ function mostrarSessao(usuario) {
     abaAtivos.disabled = true;
     abaEncerrados.disabled = true;
     selecionarAba("ativos");
+    // A nova sessão não deve manter as opções de clientes da conta anterior.
+    atualizarFiltroClientes(true);
     limparFiltros();
     semResultados.hidden = true;
     atualizarContadores();

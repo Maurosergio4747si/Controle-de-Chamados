@@ -1,6 +1,6 @@
 # Controle de Chamados
 
-**Versão atual: 0.05**
+**Versão atual: 0.06**
 
 Sistema web para registrar, acompanhar e gerenciar chamados de suporte. Os clientes podem informar os problemas encontrados e acompanhar o atendimento, enquanto a equipe de suporte administra as prioridades e a situação de cada chamado.
 
@@ -15,7 +15,7 @@ O armazenamento é compartilhado pela internet por meio do Supabase, permitindo 
 - Autenticação com usuário ou e-mail e senha.
 - Controle de acesso por perfil, aplicado no banco de dados.
 - Consulta e atualização automática dos chamados, com opção de atualização manual.
-- Busca por cliente ou problema e filtros combinados de status e prioridade na lista carregada.
+- Busca por cliente ou problema e filtros combinados de cliente, status e prioridade na lista carregada.
 - Abas de chamados Ativos e Encerrados, com contadores por grupo e filtros combinados.
 - Contadores de abertos, em andamento, aguardando cliente, urgentes ativos e encerrados.
 - Ordenação dos ativos por prioridade e data de abertura (os mais antigos primeiro), e dos encerrados por data de encerramento (os mais recentes primeiro).
@@ -115,6 +115,13 @@ Para utilizar uma instância independente do sistema:
 O controle de acesso aos chamados é aplicado por meio de políticas de Row Level Security (RLS) no banco de dados. Use apenas a chave pública na configuração do navegador e mantenha as chaves administrativas fora do código e do repositório.
 
 ## Histórico de versões
+
+### Versão 0.06 — 21/12/2026
+
+- Inclusão do seletor de cliente junto aos filtros de status e prioridade.
+- Opções de clientes sem nomes repetidos, em ordem alfabética e limitadas à aba selecionada.
+- Limpeza do filtro de cliente ao alternar de aba ou clicar em Limpar filtros.
+- Integração do filtro de cliente com a busca, os outros filtros e a atualização local da lista.
 
 ### Versão 0.05 — 21/12/2026
 
