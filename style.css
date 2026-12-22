@@ -155,6 +155,11 @@ button {
 .botao-principal:hover { background: #114c84; }
 button:disabled { opacity: 0.6; cursor: wait; }
 
+/* Ações de navegação disponíveis somente no layout móvel. */
+.somente-mobile { display: none; }
+.acoes-lista { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.acoes-lista .botao-principal { width: auto; }
+
 /* Mensagens de sucesso e erro após as operações da interface. */
 .mensagem, .aviso-lista {
     font-size: 14px;
@@ -213,8 +218,9 @@ button:disabled { opacity: 0.6; cursor: wait; }
 }
 
 .filtro-busca { grid-column: 1 / -1; }
+.filtros-opcoes { display: contents; }
 /* Nomes longos de clientes ficam limitados à largura da coluna do seletor. */
-.filtros-chamados > div { min-width: 0; }
+.filtros-chamados > div, .filtros-opcoes > div { min-width: 0; }
 .filtros-chamados .botao-editar { justify-self: end; }
 .filtros-chamados:disabled { opacity: 0.6; }
 
@@ -225,12 +231,22 @@ button:disabled { opacity: 0.6; cursor: wait; }
     margin-top: 18px;
 }
 
+/* O cartão inteiro é um botão acessível, com apenas o resumo do chamado. */
 .chamado {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    text-align: left;
+    background: #fff;
+    color: #20314a;
+    font-weight: 400;
     border: 1px solid #dce3ec;
     border-radius: 8px;
-    padding: 18px;
+    padding: 14px 16px;
     overflow-wrap: anywhere;
 }
+
+.chamado:hover { background: #f6faff; border-color: #9ab8d5; }
 
 .chamado-topo {
     display: flex;
@@ -238,12 +254,26 @@ button:disabled { opacity: 0.6; cursor: wait; }
     align-items: baseline;
     flex-wrap: wrap;
     gap: 6px 12px;
-    margin-bottom: 10px;
+    margin-bottom: 6px;
 }
 
 .chamado-cliente { color: #1761a6; font-size: 13px; font-weight: 600; }
 .chamado time { font-size: 12px; color: #5c6b7d; }
-.chamado h3 { font-size: 16px; margin-bottom: 6px; }
+
+/* Limita a altura do problema na lista, preservando o texto completo na tela de detalhes. */
+.chamado-problema {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.4;
+    margin-bottom: 10px;
+}
+
+.chamado-responsavel { display: block; font-size: 13px; color: #46566a; margin-top: 8px; }
+.chamado .flags-chamado { margin-bottom: 0; }
 
 /* Indicadores coloridos que destacam a prioridade e o status de cada chamado. */
 .flags-chamado {
@@ -271,6 +301,25 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .status-aguardando-cliente { background: #ede7fa; color: #5e3da0; }
 .prioridade-indefinida, .status-cancelado { background: #e9edf2; color: #46566a; }
 
+/* A tela individual mantém todas as informações e ações em uma área independente. */
+.tela-chamado { max-width: 900px; padding: 24px 0 40px; }
+.navegacao-chamado { margin-bottom: 14px; }
+.detalhes-chamado { overflow-wrap: anywhere; }
+.detalhes-chamado h2 { font-size: 24px; line-height: 1.35; margin: 6px 0 12px; }
+.detalhes-chamado h3 { font-size: 16px; margin-bottom: 8px; }
+.detalhes-datas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin: 16px 0;
+    padding: 14px 0;
+    border-top: 1px solid #dce3ec;
+    border-bottom: 1px solid #dce3ec;
+}
+.detalhes-datas dt { color: #5c6b7d; font-size: 13px; font-weight: 600; }
+.detalhes-datas dd { margin: 4px 0 0; font-size: 14px; line-height: 1.5; }
+#aviso-detalhe:not(:empty) { margin: 0 0 14px; }
+
 /* Mantém as quebras de linha informadas na descrição do chamado. */
 .chamado-descricao {
     font-size: 14px;
@@ -283,14 +332,6 @@ button:disabled { opacity: 0.6; cursor: wait; }
     margin-top: 10px;
     color: #5c6b7d;
     font-size: 12px;
-}
-
-/* Identifica a data efetiva de encerramento, separada da data de abertura. */
-.data-encerramento {
-    margin-top: 12px;
-    color: #46566a;
-    font-size: 13px;
-    line-height: 1.5;
 }
 
 /* Área de identificação e atribuição, separada dos campos de prioridade e status. */
@@ -317,7 +358,7 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .botao-assumir { background: #edf4fb; color: #1761a6; border: 1px solid #c6d8ec; padding: 9px 13px; }
 .botao-assumir:hover { background: #dceafa; }
 
-/* O formulário de detalhes é aberto dentro do cartão e reaproveita os estilos dos campos. */
+/* O formulário de edição fica na tela individual e reaproveita os estilos dos campos. */
 .controle-edicao-detalhes { margin-top: 14px; }
 .edicao-detalhes {
     display: grid;
@@ -373,19 +414,58 @@ button:disabled { opacity: 0.6; cursor: wait; }
     line-height: 1.6;
 }
 
-/* Em telas menores, o formulário e a lista passam a ocupar a largura disponível. */
+/* No celular, prioriza a lista e mantém criação e filtros adicionais acessíveis por botões. */
 @media (max-width: 760px) {
-    .painel { grid-template-columns: 1fr; padding: 20px 0; }
-    .resumo-chamados { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cabecalho { padding: 16px 0; }
+    .cabecalho h1 { font-size: 21px; }
+    .cabecalho p { display: none; }
+    .painel { grid-template-columns: 1fr; padding: 14px 0; gap: 12px; }
+    .resumo-chamados {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(118px, 1fr);
+        gap: 8px;
+        overflow-x: auto;
+        padding-bottom: 4px;
+    }
+    .indicador-resumo { padding: 10px 12px; }
+    .indicador-resumo dd { font-size: 21px; margin-top: 4px; }
     .container { width: calc(100% - 28px); }
-    .cartao { padding: 20px; }
+    .cartao { padding: 16px; }
+    .somente-mobile { display: inline-block; }
+    .painel:not(.novo-chamado-aberto) .area-novo-chamado { display: none; }
+    .painel.novo-chamado-aberto .area-lista-chamados,
+    .painel.novo-chamado-aberto .resumo-chamados { display: none; }
+    #voltar-novo-mobile { margin-bottom: 12px; }
+    .titulo-lista { gap: 10px; }
+    .titulo-lista h2 { font-size: 18px; }
+    .abas-chamados { margin-top: 12px; }
+    .filtros-chamados {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px;
+        margin-top: 12px;
+        padding-top: 10px;
+    }
+    .filtro-busca { grid-column: 1; }
+    #alternar-filtros-mobile { grid-column: 2; align-self: end; padding: 12px; }
+    .filtros-opcoes { display: none; grid-column: 1 / -1; }
+    .filtros-chamados.filtros-expandidos .filtros-opcoes {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .lista-chamados { margin-top: 12px; gap: 10px; }
+    .chamado { padding: 12px 14px; }
+    .tela-chamado { padding: 14px 0 24px; }
 }
 
 /* Empilha os campos de edição em celulares mais estreitos. */
 @media (max-width: 440px) {
-    /* Em telas pequenas, os filtros ocupam uma coluna para facilitar o preenchimento. */
-    .filtros-chamados { grid-template-columns: 1fr; }
+    /* Em telas pequenas, os seletores expandidos ocupam uma coluna. */
+    .filtros-chamados.filtros-expandidos .filtros-opcoes { grid-template-columns: 1fr; }
     .filtros-chamados .botao-editar { justify-self: stretch; }
+    .detalhes-datas { grid-template-columns: 1fr; }
+    .detalhes-chamado h2 { font-size: 21px; }
     .edicao-chamado { grid-template-columns: 1fr; }
     .botao-editar { justify-self: stretch; }
 }

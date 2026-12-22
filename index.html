@@ -73,7 +73,9 @@
             </div>
         </dl>
         <!-- Formulário utilizado pelo cliente ou atendente para abrir um chamado. -->
-        <section class="cartao" aria-labelledby="titulo-formulario">
+        <section id="area-novo-chamado" class="cartao area-novo-chamado" aria-labelledby="titulo-formulario">
+            <!-- No celular, o formulário de abertura pode ser exibido separadamente da lista. -->
+            <button type="button" id="voltar-novo-mobile" class="botao-editar somente-mobile">← Voltar à lista</button>
             <h2 id="titulo-formulario">Novo chamado</h2>
             <p class="subtitulo">Preencha as informações do atendimento.</p>
             <form id="form-chamado">
@@ -105,13 +107,16 @@
         </section>
 
         <!-- O JavaScript monta os cartões dos chamados conforme o perfil ativo. -->
-        <section class="cartao" aria-labelledby="titulo-lista">
+        <section id="area-lista-chamados" class="cartao area-lista-chamados" aria-labelledby="titulo-lista">
             <div class="titulo-lista">
                 <div>
                     <h2 id="titulo-lista">Chamados registrados</h2>
                     <p id="quantidade" class="subtitulo">Carregando chamados...</p>
                 </div>
-                <button type="button" id="atualizar" class="botao-editar">Atualizar</button>
+                <div class="acoes-lista">
+                    <button type="button" id="abrir-novo-mobile" class="botao-principal somente-mobile">Novo chamado</button>
+                    <button type="button" id="atualizar" class="botao-editar">Atualizar</button>
+                </div>
             </div>
             <!-- A importação fica disponível ao atendente quando existem registros locais antigos. -->
             <button type="button" id="importar" class="botao-editar" hidden>Importar chamados deste navegador</button>
@@ -130,6 +135,9 @@
                     <label for="busca-chamados">Buscar chamado</label>
                     <input type="search" id="busca-chamados" placeholder="Digite o cliente ou problema">
                 </div>
+                <!-- Os seletores podem ser recolhidos no celular, mantendo a busca e a lista acessíveis. -->
+                <button type="button" id="alternar-filtros-mobile" class="botao-editar somente-mobile" aria-expanded="false" aria-controls="opcoes-filtros">Filtros</button>
+                <div id="opcoes-filtros" class="filtros-opcoes">
                 <div>
                     <label for="filtro-status">Status</label>
                     <select id="filtro-status">
@@ -158,6 +166,7 @@
                     </select>
                 </div>
                 <button type="button" id="limpar-filtros" class="botao-editar">Limpar filtros</button>
+                </div>
             </fieldset>
             <p id="aviso-lista" class="aviso-lista" role="status"></p>
             <div id="lista-chamados" class="lista-chamados"></div>
@@ -165,9 +174,18 @@
             <p id="sem-resultados" class="lista-vazia" role="status" hidden></p>
         </section>
         </div>
+
+        <!-- Tela individual do chamado, aberta a partir de um cartão da lista. -->
+        <section id="tela-chamado" class="container tela-chamado" aria-label="Detalhes do chamado" hidden>
+            <div class="navegacao-chamado">
+                <button type="button" id="voltar-chamados" class="botao-editar">← Voltar</button>
+            </div>
+            <p id="aviso-detalhe" class="aviso-lista" role="status"></p>
+            <div id="detalhes-chamado" class="cartao detalhes-chamado"></div>
+        </section>
     </main>
 
-    <!-- Modelo reutilizado para editar os detalhes dentro de um cartão ativo. -->
+    <!-- Modelo reutilizado para editar os detalhes na tela individual de um chamado ativo. -->
     <template id="modelo-edicao-detalhes">
         <form class="edicao-detalhes" novalidate>
             <h3>Editar chamado</h3>

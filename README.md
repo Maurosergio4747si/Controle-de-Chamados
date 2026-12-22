@@ -1,6 +1,6 @@
 # Controle de Chamados
 
-**Versão atual: 0.08**
+**Versão atual: 0.09**
 
 Sistema web para registrar, acompanhar e gerenciar chamados de suporte. Os clientes podem informar os problemas encontrados e acompanhar o atendimento, enquanto a equipe de suporte administra as prioridades e a situação de cada chamado.
 
@@ -22,8 +22,9 @@ O armazenamento é compartilhado pela internet por meio do Supabase, permitindo 
 - Registro automático da data de encerramento no banco e remoção dessa data ao reabrir o chamado.
 - Identificação do atendente responsável, fila de chamados sem responsável e ações de assumir, transferir ou liberar chamados conforme as permissões da conta.
 - Edição de cliente, problema e descrição dos chamados ativos pelo criador ou pelos atendentes, com validação e proteção contra alterações concorrentes.
+- Cartões resumidos e tela individual com descrição completa, datas e ações de atendimento, preservando os filtros ao voltar para a lista.
 - Importação de chamados de versões anteriores armazenados no navegador.
-- Interface responsiva para computadores e dispositivos móveis.
+- Interface responsiva para computadores e dispositivos móveis, com acesso direto à lista e controles de filtros recolhíveis no celular.
 
 ### Prioridades
 
@@ -120,6 +121,14 @@ Para utilizar uma instância independente do sistema:
 O controle de acesso aos chamados é aplicado por meio de políticas de Row Level Security (RLS) no banco de dados. Use apenas a chave pública na configuração do navegador e mantenha as chaves administrativas fora do código e do repositório.
 
 ## Histórico de versões
+
+### Versão 0.09 — 22/12/2026
+
+- Redução dos cartões da lista para cliente, problema resumido, prioridade, status, responsável e data de abertura.
+- Criação da tela individual com informações completas e ações de edição, atribuição, prioridade e status conforme as permissões existentes.
+- Navegação pelo cartão e retorno à lista preservando a aba, a busca, os filtros e a posição de rolagem.
+- Acesso móvel direto à lista, com abertura de novos chamados e filtros adicionais por botões e contadores em faixa horizontal.
+- Manutenção da ordenação, dos contadores, da validação de edição e da sincronização com o Supabase nas duas telas.
 
 ### Versão 0.08 — 22/12/2026
 

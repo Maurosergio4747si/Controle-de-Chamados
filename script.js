@@ -29,6 +29,14 @@ const abaAtivos = document.getElementById("aba-ativos");
 const abaEncerrados = document.getElementById("aba-encerrados");
 const indicadoresResumo = document.querySelectorAll("[data-contador]");
 const modeloEdicaoDetalhes = document.getElementById("modelo-edicao-detalhes");
+// Elementos da navegação entre a lista e a tela individual.
+const telaChamado = document.getElementById("tela-chamado");
+const detalhesChamado = document.getElementById("detalhes-chamado");
+const avisoDetalhe = document.getElementById("aviso-detalhe");
+const botaoVoltarChamados = document.getElementById("voltar-chamados");
+const botaoNovoMobile = document.getElementById("abrir-novo-mobile");
+const botaoVoltarNovoMobile = document.getElementById("voltar-novo-mobile");
+const botaoFiltrosMobile = document.getElementById("alternar-filtros-mobile");
 
 // Identifica registros de versões antigas que ainda podem existir no localStorage.
 const chaveLocal = "controle-chamados:";
@@ -40,6 +48,10 @@ let versaoConsulta = 0;
 let abaAtual = null;
 // Diretório de atendentes retornado pelo banco para a sessão atual.
 let atendentesDisponiveis = [];
+// Os dados carregados permitem abrir um chamado sem uma consulta adicional.
+let chamadosCarregados = [];
+let chamadoSelecionado = null;
+let posicaoLista = 0;
 
 // Valores armazenados no banco e respectivos textos apresentados ao usuário.
 const prioridades = {
@@ -204,6 +216,9 @@ function aplicarFiltros() {
     const prioridade = filtroPrioridade.value;
     const cliente = filtroCliente.value;
     const responsavel = filtroResponsavel.value;
+    // O botão móvel indica quantos seletores estão ativos quando ficam recolhidos.
+    const filtrosAtivos = [status, prioridade, cliente, responsavel].filter(Boolean).length;
+    botaoFiltrosMobile.textContent = filtrosAtivos ? `Filtros (${filtrosAtivos})` : "Filtros";
     const cartoes = lista.querySelectorAll(".chamado");
     let total = 0;
     let visiveis = 0;
@@ -265,6 +280,63 @@ botaoLimparFiltros.addEventListener("click", limparFiltros);
 abaAtivos.addEventListener("click", () => selecionarAba("ativos"));
 abaEncerrados.addEventListener("click", () => selecionarAba("encerrados"));
 selecionarAba("ativos");
+
+// Alterna os seletores adicionais no celular, sem modificar seus valores.
+botaoFiltrosMobile.addEventListener("click", () => {
+    const expandido = filtrosChamados.classList.toggle("filtros-expandidos");
+    botaoFiltrosMobile.setAttribute("aria-expanded", expandido);
+});
+
+// A abertura de um novo chamado no celular utiliza o mesmo formulário de cadastro.
+botaoNovoMobile.addEventListener("click", () => {
+    painel.classList.add("novo-chamado-aberto");
+    window.scrollTo(0, 0);
+    document.getElementById("cliente").focus({ preventScroll: true });
+});
+botaoVoltarNovoMobile.addEventListener("click", () => {
+    painel.classList.remove("novo-chamado-aberto");
+    window.scrollTo(0, 0);
+    botaoNovoMobile.focus({ preventScroll: true });
+});
+
+// Mostra os avisos de uma operação na tela correspondente ao chamado que foi alterado.
+function informarChamado(id, texto, erro = false) {
+    const aviso = chamadoSelecionado === id ? avisoDetalhe : avisoLista;
+    aviso.textContent = texto;
+    aviso.classList.toggle("erro", erro);
+}
+
+// Abre os dados já carregados e mantém a lista e os filtros guardados na página.
+function abrirTelaChamado(id) {
+    if (!chamadosCarregados.some(chamado => chamado.id === id)) return;
+    posicaoLista = window.scrollY;
+    chamadoSelecionado = id;
+    painel.classList.remove("novo-chamado-aberto");
+    painel.hidden = true;
+    telaChamado.hidden = false;
+    avisoDetalhe.textContent = "";
+    avisoDetalhe.classList.remove("erro");
+    renderizarDetalhesChamado();
+    window.scrollTo(0, 0);
+    botaoVoltarChamados.focus({ preventScroll: true });
+}
+
+// Volta à lista sem reiniciar a aba, a busca ou os filtros.
+function voltarTelaChamados() {
+    const id = chamadoSelecionado;
+    chamadoSelecionado = null;
+    detalhesChamado.replaceChildren();
+    avisoDetalhe.textContent = "";
+    telaChamado.hidden = true;
+    painel.hidden = !usuarioAtual;
+
+    // Restaura a posição e o foco do cartão, se ele ainda estiver visível pelos filtros.
+    const cartao = [...lista.querySelectorAll(".chamado")].find(item => item.dataset.chamado === id && !item.hidden);
+    window.scrollTo(0, posicaoLista);
+    (cartao || (abaAtual === "ativos" ? abaAtivos : abaEncerrados)).focus({ preventScroll: true });
+}
+
+botaoVoltarChamados.addEventListener("click", voltarTelaChamados);
 
 // Agrupa por status e ordena os ativos por prioridade e os encerrados pela data de encerramento.
 function compararChamados(a, b) {
@@ -351,7 +423,7 @@ function criarElemento(tag, classe, texto) {
     return elemento;
 }
 
-// Fecha o formulário e restaura o botão Editar no cartão atual.
+// Fecha o formulário e restaura o botão Editar na tela individual.
 function fecharEdicaoDetalhes(edicao) {
     const controle = edicao.parentElement;
     if (!controle) return;
@@ -417,11 +489,9 @@ function criarFormularioEdicaoDetalhes(chamado) {
             const listaAtualizada = await exibirChamados();
             if (usuarioAtual !== usuario) return;
             if (listaAtualizada === false) {
-                avisoLista.textContent = "Detalhes salvos. Clique em Atualizar para consultar a lista novamente.";
-                avisoLista.classList.add("erro");
+                informarChamado(chamado.id, "Detalhes salvos. Volte à lista e clique em Atualizar para consultá-los novamente.", true);
             } else {
-                avisoLista.textContent = "Detalhes do chamado salvos com sucesso!";
-                avisoLista.classList.remove("erro");
+                informarChamado(chamado.id, "Detalhes do chamado salvos com sucesso!");
             }
         } catch (erro) {
             if (usuarioAtual !== usuario) return;
@@ -430,8 +500,7 @@ function criarFormularioEdicaoDetalhes(chamado) {
                 await exibirChamados();
                 if (usuarioAtual !== usuario) return;
                 mensagemEdicao.textContent = "O chamado foi encerrado ou alterado. Cancele e abra a edição novamente.";
-                avisoLista.textContent = mensagemEdicao.textContent;
-                avisoLista.classList.add("erro");
+                informarChamado(chamado.id, mensagemEdicao.textContent, true);
             } else {
                 mensagemEdicao.textContent = erro.code === "22023"
                     ? erro.message
@@ -467,12 +536,17 @@ function criarControleEdicaoDetalhes(chamado, edicaoAberta) {
     return controle;
 }
 
+// Resolve o nome exibido tanto no cartão resumido quanto na tela individual.
+function obterNomeResponsavel(chamado) {
+    const pessoa = atendentesDisponiveis.find(item => item.id === chamado.responsavel_id);
+    return chamado.responsavel_id ? pessoa?.nomeExibicao || "Responsável indisponível" : "Sem responsável";
+}
+
 // Mostra o responsável e permite executar apenas as ações oferecidas à conta autenticada.
 function criarControleResponsavel(chamado, podeGerenciar) {
     const bloco = criarElemento("div", "responsavel-chamado", "");
     const pessoa = atendentesDisponiveis.find(item => item.id === chamado.responsavel_id);
-    const nome = chamado.responsavel_id ? pessoa?.nomeExibicao || "Responsável indisponível" : "Sem responsável";
-    bloco.append(criarElemento("p", "", "Responsável: " + nome));
+    bloco.append(criarElemento("p", "", "Responsável: " + obterNomeResponsavel(chamado)));
 
     if (!atendente || (chamado.responsavel_id && !podeGerenciar)) return bloco;
 
@@ -499,18 +573,17 @@ function criarControleResponsavel(chamado, podeGerenciar) {
             // Atualiza os cartões e os filtros para refletir o responsável salvo no banco.
             await exibirChamados();
             if (usuarioAtual !== usuario) return;
-            avisoLista.textContent = assumir ? "Chamado assumido com sucesso!" : "Responsável atualizado com sucesso!";
-            avisoLista.classList.remove("erro");
+            informarChamado(chamado.id, assumir ? "Chamado assumido com sucesso!" : "Responsável atualizado com sucesso!");
         } catch {
             if (usuarioAtual !== usuario) return;
             if (campoResponsavel) campoResponsavel.value = chamado.responsavel_id || "sem-responsavel";
             // Em caso de conflito, consulta novamente para mostrar quem assumiu o chamado.
             await exibirChamados();
             if (usuarioAtual !== usuario) return;
-            avisoLista.textContent = assumir
+            const texto = assumir
                 ? "Não foi possível assumir o chamado. Ele pode já ter um responsável."
                 : "Não foi possível alterar o responsável. Confira as permissões e tente novamente.";
-            avisoLista.classList.add("erro");
+            informarChamado(chamado.id, texto, true);
         } finally {
             for (const controle of controles) controle.disabled = false;
         }
@@ -596,12 +669,10 @@ function criarEdicaoChamado(chamado, prioridadeAtual, statusAtual) {
             delete edicao.dataset.alterado;
             await exibirChamados();
             if (usuarioAtual !== usuario) return;
-            avisoLista.textContent = "Alterações salvas com sucesso!";
-            avisoLista.classList.remove("erro");
+            informarChamado(chamado.id, "Alterações salvas com sucesso!");
         } catch {
             if (usuarioAtual !== usuario) return;
-            avisoLista.textContent = "Não foi possível salvar as alterações.";
-            avisoLista.classList.add("erro");
+            informarChamado(chamado.id, "Não foi possível salvar as alterações.", true);
         } finally {
             botao.disabled = false;
         }
@@ -610,7 +681,123 @@ function criarEdicaoChamado(chamado, prioridadeAtual, statusAtual) {
     return edicao;
 }
 
-// Atualiza a lista, os indicadores de prioridade e status e as sugestões de clientes.
+// Reutiliza as mesmas cores e textos de prioridade e status nas duas telas.
+function criarIndicadoresChamado(prioridadeAtual, statusAtual) {
+    const flags = criarElemento("span", "flags-chamado", "");
+    flags.append(
+        criarElemento("span", "flag prioridade-" + (prioridadeAtual || "indefinida"),
+            prioridadeAtual ? "Prioridade " + prioridades[prioridadeAtual] : "Prioridade não informada"),
+        criarElemento("span", "flag status-" + statusAtual, statusChamados[statusAtual])
+    );
+    return flags;
+}
+
+// Formata as datas gravadas no Supabase e mantém seu valor original no elemento time.
+function criarHorarioChamado(data) {
+    const horario = criarElemento("time", "", new Date(data).toLocaleString("pt-BR"));
+    horario.dateTime = data;
+    return horario;
+}
+
+// Monta um cartão clicável com somente as informações necessárias para localizar o chamado.
+function criarCartaoResumo(chamado) {
+    const cartao = criarElemento("button", "chamado", "");
+    cartao.type = "button";
+    cartao.dataset.chamado = chamado.id;
+    const prioridadeAtual = Object.hasOwn(prioridades, chamado.prioridade) ? chamado.prioridade : "";
+    const statusAtual = Object.hasOwn(statusChamados, chamado.status) ? chamado.status : "aberto";
+
+    // Mantém os dados completos utilizados pela busca, filtros, abas e contadores.
+    cartao.dataset.cliente = normalizarTexto(chamado.cliente);
+    cartao.dataset.nomeCliente = chamado.cliente.trim();
+    cartao.dataset.problema = normalizarTexto(chamado.problema);
+    cartao.dataset.status = statusAtual;
+    cartao.dataset.prioridade = prioridadeAtual;
+    cartao.dataset.responsavel = chamado.responsavel_id || "sem-responsavel";
+    cartao.dataset.grupo = chamadoEncerrado(statusAtual) ? "encerrados" : "ativos";
+
+    const topo = criarElemento("span", "chamado-topo", "");
+    topo.append(criarElemento("span", "chamado-cliente", chamado.cliente), criarHorarioChamado(chamado.criado_em));
+    cartao.append(
+        topo,
+        criarElemento("span", "chamado-problema", chamado.problema),
+        criarIndicadoresChamado(prioridadeAtual, statusAtual),
+        criarElemento("span", "chamado-responsavel", "Responsável: " + obterNomeResponsavel(chamado))
+    );
+
+    // Abrir o cartão mostra a tela individual com os dados já carregados.
+    cartao.addEventListener("click", () => abrirTelaChamado(chamado.id));
+    return cartao;
+}
+
+// Exibe os detalhes e as ações do chamado selecionado, preservando formulários abertos.
+function renderizarDetalhesChamado() {
+    if (!chamadoSelecionado) return;
+    const chamado = chamadosCarregados.find(item => item.id === chamadoSelecionado);
+    const edicaoStatus = detalhesChamado.querySelector("form[data-alterado]");
+    const edicaoAberta = detalhesChamado.querySelector("form.edicao-detalhes");
+    detalhesChamado.replaceChildren();
+
+    if (!chamado) {
+        detalhesChamado.append(criarElemento("p", "lista-vazia", "Este chamado não está mais disponível."));
+        return;
+    }
+
+    const prioridadeAtual = Object.hasOwn(prioridades, chamado.prioridade) ? chamado.prioridade : "";
+    const statusAtual = Object.hasOwn(statusChamados, chamado.status) ? chamado.status : "aberto";
+    const encerrado = chamadoEncerrado(statusAtual);
+    const podeGerenciar = atendente && atendentesDisponiveis.some(pessoa => pessoa.id === usuarioAtual && pessoa.pode_gerenciar);
+
+    detalhesChamado.append(
+        criarElemento("p", "chamado-cliente", chamado.cliente),
+        criarElemento("h2", "", chamado.problema),
+        criarIndicadoresChamado(prioridadeAtual, statusAtual)
+    );
+
+    // A abertura e o encerramento são exibidos separadamente na tela completa.
+    const datas = criarElemento("dl", "detalhes-datas", "");
+    const abertura = criarElemento("div", "", "");
+    const dataAbertura = criarElemento("dd", "", "");
+    dataAbertura.append(criarHorarioChamado(chamado.criado_em));
+    abertura.append(criarElemento("dt", "", "Data de abertura"), dataAbertura);
+    datas.append(abertura);
+    if (encerrado) {
+        const fechamento = criarElemento("div", "", "");
+        const dataFechamento = criarElemento("dd", "", "Data de encerramento não registrada.");
+        if (chamado.encerrado_em) {
+            dataFechamento.textContent = "";
+            dataFechamento.append(criarHorarioChamado(chamado.encerrado_em));
+        }
+        fechamento.append(criarElemento("dt", "", "Data de encerramento"), dataFechamento);
+        datas.append(fechamento);
+    }
+    detalhesChamado.append(datas);
+
+    // A descrição integral fica somente na tela individual, com as quebras de linha originais.
+    detalhesChamado.append(
+        criarElemento("h3", "", "Descrição do problema"),
+        criarElemento("p", "chamado-descricao", chamado.descricao)
+    );
+
+    if (Object.hasOwn(prioridades, chamado.prioridade_cliente) && chamado.prioridade_cliente !== prioridadeAtual) {
+        detalhesChamado.append(criarElemento("p", "prioridade-cliente", "Prioridade informada pelo cliente: " + prioridades[chamado.prioridade_cliente]));
+    }
+
+    // Reaproveita as ações e as regras de permissão das versões anteriores.
+    detalhesChamado.append(criarControleResponsavel(chamado, podeGerenciar));
+    if (!encerrado && (atendente || chamado.usuario_id === usuarioAtual)) {
+        detalhesChamado.append(criarControleEdicaoDetalhes(chamado,
+            edicaoAberta?.dataset.chamado === chamado.id ? edicaoAberta : null));
+    }
+    if (atendente) {
+        const edicao = edicaoStatus?.dataset.chamado === chamado.id
+            ? edicaoStatus : criarEdicaoChamado(chamado, prioridadeAtual, statusAtual);
+        edicao.dataset.chamado = chamado.id;
+        detalhesChamado.append(edicao);
+    }
+}
+
+// Atualiza a lista resumida e, quando aberta, a tela individual do chamado.
 async function exibirChamados() {
     if (!usuarioAtual) return;
     // Numera cada consulta para descartar respostas antigas que cheguem fora de ordem.
@@ -621,93 +808,18 @@ async function exibirChamados() {
         const [chamados, equipe] = await Promise.all([carregarChamados(), carregarAtendentes()]);
         if (consulta !== versaoConsulta || usuario !== usuarioAtual) return;
         atendentesDisponiveis = equipe;
-        const podeGerenciar = atendente && equipe.some(pessoa => pessoa.id === usuario && pessoa.pode_gerenciar);
-
         // Ordena os registros já carregados no navegador antes de montar os cartões.
         chamados.sort(compararChamados);
-
-        // Preserva alterações ainda não salvas enquanto atualiza a lista.
-        const edicoes = new Map();
-        for (const edicao of lista.querySelectorAll("form[data-alterado]")) {
-            edicoes.set(edicao.dataset.chamado, edicao);
-        }
-        // Mantém os formulários de detalhes abertos e seus textos ainda não salvos.
-        const edicoesDetalhes = new Map();
-        for (const edicao of lista.querySelectorAll("form.edicao-detalhes")) {
-            edicoesDetalhes.set(edicao.dataset.chamado, edicao);
-        }
+        chamadosCarregados = chamados;
+        const focoAnterior = lista.contains(document.activeElement) ? document.activeElement.dataset.chamado : null;
         lista.replaceChildren();
         clientes.replaceChildren();
         avisoLista.textContent = "";
         avisoLista.classList.remove("erro");
 
-        // Constrói um cartão por chamado e usa a data de abertura armazenada no banco.
+        // A lista contém apenas os cartões resumidos, em sua ordem original de atendimento.
         for (const chamado of chamados) {
-            const cartao = criarElemento("article", "chamado", "");
-            const topo = criarElemento("div", "chamado-topo", "");
-            const horario = criarElemento("time", "", new Date(chamado.criado_em).toLocaleString("pt-BR"));
-            horario.dateTime = chamado.criado_em;
-
-            // As classes CSS determinam as cores dos indicadores de prioridade e status.
-            const prioridadeAtual = Object.hasOwn(prioridades, chamado.prioridade) ? chamado.prioridade : "";
-            const statusAtual = Object.hasOwn(statusChamados, chamado.status) ? chamado.status : "aberto";
-            // Guarda os valores de busca no próprio cartão, evitando novas consultas durante a filtragem.
-            cartao.dataset.cliente = normalizarTexto(chamado.cliente);
-            // Preserva o nome cadastrado para montar e comparar as opções do filtro de cliente.
-            cartao.dataset.nomeCliente = chamado.cliente.trim();
-            cartao.dataset.problema = normalizarTexto(chamado.problema);
-            cartao.dataset.status = statusAtual;
-            cartao.dataset.prioridade = prioridadeAtual;
-            // O filtro utiliza o ID do responsável, com um valor especial para a fila livre.
-            cartao.dataset.responsavel = chamado.responsavel_id || "sem-responsavel";
-            // Identifica a aba do cartão para alternar a visualização sem consultar novamente o banco.
-            cartao.dataset.grupo = chamadoEncerrado(statusAtual) ? "encerrados" : "ativos";
-            const flags = criarElemento("div", "flags-chamado", "");
-            flags.append(
-                criarElemento("span", "flag prioridade-" + (prioridadeAtual || "indefinida"),
-                    prioridadeAtual ? "Prioridade " + prioridades[prioridadeAtual] : "Prioridade não informada"),
-                criarElemento("span", "flag status-" + statusAtual, statusChamados[statusAtual])
-            );
-
-            topo.append(criarElemento("span", "chamado-cliente", chamado.cliente), horario);
-            cartao.append(
-                topo,
-                flags,
-                criarElemento("h3", "", chamado.problema),
-                criarElemento("p", "chamado-descricao", chamado.descricao)
-            );
-
-            // Mostra a data registrada pelo banco apenas nos chamados encerrados.
-            if (chamadoEncerrado(statusAtual)) {
-                const dataEncerramento = criarElemento("p", "data-encerramento", "Data de encerramento não registrada.");
-                if (chamado.encerrado_em) {
-                    dataEncerramento.textContent = "Encerrado em: ";
-                    const horarioEncerramento = criarElemento("time", "", new Date(chamado.encerrado_em).toLocaleString("pt-BR"));
-                    horarioEncerramento.dateTime = chamado.encerrado_em;
-                    dataEncerramento.append(horarioEncerramento);
-                }
-                cartao.append(dataEncerramento);
-            }
-
-            // Exibe a prioridade original do cliente quando o atendente a reclassifica.
-            if (Object.hasOwn(prioridades, chamado.prioridade_cliente) && chamado.prioridade_cliente !== prioridadeAtual) {
-                cartao.append(criarElemento("p", "prioridade-cliente", "Prioridade informada pelo cliente: " + prioridades[chamado.prioridade_cliente]));
-            }
-
-            cartao.append(criarControleResponsavel(chamado, podeGerenciar));
-
-            // Atendentes e o criador podem editar os detalhes enquanto o chamado está ativo.
-            if (!chamadoEncerrado(statusAtual) && (atendente || chamado.usuario_id === usuario)) {
-                cartao.append(criarControleEdicaoDetalhes(chamado, edicoesDetalhes.get(chamado.id)));
-            }
-
-            // O atendente recebe os controles de edição. O banco também verifica essa permissão.
-            if (atendente) {
-                const edicao = edicoes.get(chamado.id) || criarEdicaoChamado(chamado, prioridadeAtual, statusAtual);
-                edicao.dataset.chamado = chamado.id;
-                cartao.append(edicao);
-            }
-            lista.append(cartao);
+            lista.append(criarCartaoResumo(chamado));
         }
 
         // Remove nomes duplicados e organiza as sugestões de clientes em ordem alfabética.
@@ -726,11 +838,20 @@ async function exibirChamados() {
         atualizarFiltroResponsaveis();
         atualizarContadores();
         aplicarFiltros();
+        if (chamadoSelecionado) {
+            avisoDetalhe.textContent = "";
+            avisoDetalhe.classList.remove("erro");
+            renderizarDetalhesChamado();
+        } else if (focoAnterior) {
+            const cartaoFocado = [...lista.querySelectorAll(".chamado")].find(item => item.dataset.chamado === focoAnterior && !item.hidden);
+            cartaoFocado?.focus({ preventScroll: true });
+        }
         return true;
     } catch {
         if (consulta !== versaoConsulta || usuario !== usuarioAtual) return;
-        avisoLista.textContent = "Não foi possível carregar os chamados salvos.";
-        avisoLista.classList.add("erro");
+        const aviso = chamadoSelecionado ? avisoDetalhe : avisoLista;
+        aviso.textContent = "Não foi possível carregar os chamados salvos.";
+        aviso.classList.add("erro");
         // Se a primeira consulta falhar, mantém os filtros desativados até uma atualização bem-sucedida.
         if (filtrosChamados.disabled) quantidade.textContent = "Chamados indisponíveis";
         return false;
@@ -794,6 +915,16 @@ function mostrarSessao(usuario) {
     atendente = novoAtendente;
     // Limpa os dados anteriores e invalida consultas pendentes ao trocar de conta ou sair.
     versaoConsulta++;
+    chamadosCarregados = [];
+    chamadoSelecionado = null;
+    posicaoLista = 0;
+    detalhesChamado.replaceChildren();
+    telaChamado.hidden = true;
+    avisoDetalhe.textContent = "";
+    painel.classList.remove("novo-chamado-aberto");
+    filtrosChamados.classList.remove("filtros-expandidos");
+    botaoFiltrosMobile.setAttribute("aria-expanded", "false");
+    botaoFiltrosMobile.textContent = "Filtros";
     lista.replaceChildren();
     clientes.replaceChildren();
     // Remove o diretório e as opções da sessão anterior antes de carregar outra conta.
@@ -865,8 +996,9 @@ document.getElementById("sair").addEventListener("click", async () => {
         if (error) throw error;
         mostrarSessao(null);
     } catch {
-        avisoLista.textContent = "Não foi possível sair. Tente novamente.";
-        avisoLista.classList.add("erro");
+        const aviso = chamadoSelecionado ? avisoDetalhe : avisoLista;
+        aviso.textContent = "Não foi possível sair. Tente novamente.";
+        aviso.classList.add("erro");
     }
 });
 
@@ -935,9 +1067,9 @@ function iniciarConexao() {
 }
 
 iniciarConexao();
-// Consulta o banco a cada 15 segundos durante uma sessão, evitando interromper a interação na lista.
+// Atualiza a lista e a tela individual a cada 15 segundos, sem interromper a edição ativa.
 setInterval(() => {
-    if (usuarioAtual && !botaoAtualizar.disabled && !lista.contains(document.activeElement)) {
+    if (usuarioAtual && !botaoAtualizar.disabled && !detalhesChamado.contains(document.activeElement)) {
         exibirChamados();
     }
 }, 15000);
