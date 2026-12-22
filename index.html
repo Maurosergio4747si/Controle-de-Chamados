@@ -149,6 +149,11 @@
                     Encerrados <span class="total-aba" data-contador="encerrados">—</span>
                 </button>
             </div>
+            <!-- O contador de solicitações pendentes atua como um filtro da lista de chamados ativos. -->
+            <button type="button" id="filtro-cancelamentos-pendentes" class="indicador-resumo botao-pendencias" data-filtro-contador="cancelamentos-pendentes" aria-pressed="false" disabled hidden>
+                <span class="indicador-rotulo">Cancelamentos pendentes</span>
+                <strong class="indicador-valor" data-contador="cancelamentos-pendentes">—</strong>
+            </button>
             <!-- Os filtros ficam disponíveis após a primeira consulta dos chamados. -->
             <fieldset id="filtros-chamados" class="filtros-chamados" aria-label="Filtros de chamados" disabled>
                 <div class="filtro-busca">
@@ -237,16 +242,16 @@
         </form>
     </template>
 
-    <!-- Formulário de confirmação copiado somente quando o usuário decide cancelar um chamado ativo. -->
+    <!-- Formulário copiado somente quando o atendente decide solicitar o cancelamento de um chamado ativo. -->
     <template id="modelo-cancelamento">
         <form class="form-cancelamento" novalidate>
-            <h3>Cancelar chamado</h3>
-            <p class="subtitulo">Informe o motivo. O chamado será movido para Encerrados.</p>
+            <h3>Solicitar cancelamento</h3>
+            <p class="subtitulo">Informe o motivo. O chamado continuará ativo até a aprovação de admin ou chefe.</p>
             <label>Motivo do cancelamento
                 <textarea name="motivo" rows="4" maxlength="3000" required aria-describedby="mensagem-cancelamento"></textarea>
             </label>
             <div class="acoes-edicao-detalhes">
-                <button type="submit" class="botao-cancelamento-confirmar">Confirmar cancelamento</button>
+                <button type="submit" class="botao-cancelamento-confirmar">Enviar solicitação</button>
                 <button type="button" class="botao-editar" data-acao="desistir">Voltar sem cancelar</button>
             </div>
             <p id="mensagem-cancelamento" class="mensagem" role="status"></p>

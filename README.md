@@ -1,6 +1,6 @@
 # Controle de Chamados
 
-**Versão atual: 0.17**
+**Versão atual: 0.18**
 
 Sistema web para registrar, acompanhar e gerenciar chamados de suporte. Os clientes podem informar os problemas encontrados e acompanhar o atendimento, enquanto a equipe de suporte administra as prioridades e a situação de cada chamado.
 
@@ -28,7 +28,8 @@ O armazenamento é compartilhado pela internet por meio do Supabase, permitindo 
 - Cabeçalho fixo compacto com logo original da Two Simple, contadores e atalho para voltar ao topo.
 - Temas claro e escuro com as respectivas logos oficiais, alternância pelo cabeçalho e preferência de aparência salva no navegador.
 - Tela individual dos chamados encerrados em modo de consulta, com todos os dados e a data de encerramento.
-- Cancelamento de chamados ativos pelo atendente, com motivo obrigatório, data de encerramento e preservação do histórico.
+- Solicitação de cancelamento de chamados ativos pelo atendente, com motivo obrigatório e aprovação ou recusa pelos gerentes, preservando o histórico e a data de encerramento quando aprovado.
+- Indicação e filtro de cancelamentos que aguardam aprovação, com manutenção do status ativo até a decisão.
 - Importação de chamados de versões anteriores armazenados no navegador.
 - Interface responsiva para computadores e dispositivos móveis, com acesso direto à lista e controles de filtros recolhíveis no celular.
 
@@ -57,7 +58,8 @@ O armazenamento é compartilhado pela internet por meio do Supabase, permitindo 
 | Consultar os próprios chamados | Sim | Sim |
 | Consultar todos os chamados | — | Sim |
 | Alterar prioridade e status de chamados ativos | — | Sim |
-| Cancelar chamados ativos com motivo | — | Sim |
+| Solicitar cancelamento com motivo | — | Sim |
+| Aprovar ou recusar cancelamento | — | Gerente de atribuição (admin e chefe) |
 | Editar detalhes de chamados ativos | Próprios chamados | Sim |
 | Assumir chamados ativos sem responsável | — | Sim |
 | Transferir ou liberar responsáveis de chamados ativos | — | Gerente de atribuição |
@@ -136,6 +138,14 @@ Para utilizar uma instância independente do sistema:
 O controle de acesso aos chamados é aplicado por meio de políticas de Row Level Security (RLS) no banco de dados. Use apenas a chave pública na configuração do navegador e mantenha as chaves administrativas fora do código e do repositório.
 
 ## Histórico de versões
+
+### Versão 0.18 — 22/12/2026
+
+- Solicitações de cancelamento com motivo, mantendo o chamado ativo enquanto aguardam aprovação.
+- Aprovação ou recusa de cancelamentos somente por gerentes (admin e chefe), com histórico de solicitante, decisão e datas no banco.
+- Indicação nos cartões e filtro de cancelamentos pendentes integrado aos critérios existentes.
+- Registro do status Cancelado, do motivo e da data de encerramento somente após aprovação.
+- Proteção da API contra cancelamentos diretos, pedidos duplicados e decisões concorrentes.
 
 ### Versão 0.17 — 22/12/2026
 

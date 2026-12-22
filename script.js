@@ -31,6 +31,7 @@ const abaEncerrados = document.getElementById("aba-encerrados");
 const indicadoresResumo = document.querySelectorAll("[data-contador]");
 const resumoChamados = document.getElementById("resumo-chamados");
 const botoesContadores = document.querySelectorAll("[data-filtro-contador]");
+const filtroCancelamentosPendentes = document.getElementById("filtro-cancelamentos-pendentes");
 const logoTopo = document.getElementById("logo-topo");
 const modeloEdicaoDetalhes = document.getElementById("modelo-edicao-detalhes");
 const modeloCancelamento = document.getElementById("modelo-cancelamento");
@@ -113,7 +114,8 @@ function atualizarContadores() {
         "aguardando-cliente": 0,
         ativos: 0,
         urgentes: 0,
-        encerrados: 0
+        encerrados: 0,
+        "cancelamentos-pendentes": 0
     };
 
     for (const cartao of lista.querySelectorAll(".chamado")) {
@@ -124,6 +126,7 @@ function atualizarContadores() {
             totais[cartao.dataset.status]++;
             // A prioridade urgente é contada somente entre os chamados ativos.
             if (cartao.dataset.prioridade === "urgente") totais.urgentes++;
+            if (cartao.dataset.cancelamentoPendente === "true") totais["cancelamentos-pendentes"]++;
         }
     }
 
@@ -136,6 +139,8 @@ function atualizarContadores() {
 
 // Sincroniza o destaque visual e o estado acessível de cada contador clicável.
 function atualizarDestaqueContadores() {
+    // A aprovação é um filtro dos atendentes na aba Ativos, separado dos status do chamado.
+    filtroCancelamentosPendentes.hidden = !atendente || abaAtual !== "ativos";
     for (const botao of botoesContadores) {
         botao.disabled = filtrosChamados.disabled;
         botao.setAttribute("aria-pressed", botao.dataset.filtroContador === contadorAtivo);
@@ -147,6 +152,7 @@ function correspondeAoContador(cartao) {
     if (!contadorAtivo) return true;
     if (contadorAtivo === "urgentes") return cartao.dataset.grupo === "ativos" && cartao.dataset.prioridade === "urgente";
     if (contadorAtivo === "encerrados") return cartao.dataset.grupo === "encerrados";
+    if (contadorAtivo === "cancelamentos-pendentes") return cartao.dataset.cancelamentoPendente === "true";
     return cartao.dataset.status === contadorAtivo;
 }
 
@@ -445,7 +451,7 @@ async function carregarChamados() {
     // Busca em páginas de 500 da mais recente para a mais antiga. A ordem visual é definida depois.
     for (let inicio = 0; ; inicio += tamanhoPagina) {
         const { data, error } = await banco.from("chamados")
-            .select("id, usuario_id, cliente, problema, descricao, prioridade, prioridade_cliente, status, criado_em, encerrado_em, responsavel_id, motivo_cancelamento")
+            .select("id, usuario_id, cliente, problema, descricao, prioridade, prioridade_cliente, status, criado_em, encerrado_em, responsavel_id, motivo_cancelamento, solicitacoes_cancelamento(id, chamado_id, solicitante_id, motivo, estado, criado_em, decidido_por, decidido_em)")
             .order("criado_em", { ascending: false })
             .order("id", { ascending: false })
             .range(inicio, inicio + tamanhoPagina - 1);
@@ -617,7 +623,34 @@ function fecharFormularioCancelamento(formulario) {
     botao.focus({ preventScroll: true });
 }
 
-// Cria a confirmação com motivo obrigatório e grava a alteração em uma única operação no banco.
+// Identifica o pedido ainda em aberto sem alterar o status do chamado.
+function obterSolicitacaoPendente(chamado) {
+    return chamado.solicitacoes_cancelamento?.find(solicitacao => solicitacao.estado === "pendente");
+}
+
+function obterUltimaSolicitacao(chamado) {
+    return chamado.solicitacoes_cancelamento?.reduce((ultima, atual) =>
+        !ultima || atual.criado_em > ultima.criado_em ? atual : ultima, null);
+}
+
+// Aplica o resultado confirmado da solicitação/decisão sem perder os filtros da lista.
+async function atualizarResultadoCancelamento(resultado, usuario, texto) {
+    if (usuarioAtual !== usuario) return;
+    const { solicitacao, ...camposChamado } = resultado;
+    renderizarListaChamados(chamadosCarregados.map(item => {
+        if (item.id !== resultado.id) return item;
+        // Substitui somente a solicitação retornada, preservando o histórico anterior.
+        const historico = (item.solicitacoes_cancelamento || []).filter(pedido => pedido.id !== solicitacao.id);
+        return { ...item, ...camposChamado, solicitacoes_cancelamento: [...historico, solicitacao] };
+    }));
+    const listaAtualizada = await exibirChamados();
+    if (usuarioAtual !== usuario) return;
+    informarChamado(resultado.id, listaAtualizada === false
+        ? texto + " Não foi possível consultar outras atualizações."
+        : texto, listaAtualizada === false);
+}
+
+// Cria a solicitação com motivo obrigatório. Somente a decisão do gerente pode encerrar o chamado.
 function criarFormularioCancelamento(chamado) {
     const formulario = modeloCancelamento.content.firstElementChild.cloneNode(true);
     formulario.dataset.chamado = chamado.id;
@@ -644,38 +677,29 @@ function criarFormularioCancelamento(chamado) {
         const controles = [campoMotivo, botaoConfirmar, botaoDesistir];
         for (const controle of controles) controle.disabled = true;
         campoMotivo.removeAttribute("aria-invalid");
-        mensagemCancelamento.textContent = "Cancelando chamado...";
+        mensagemCancelamento.textContent = "Enviando solicitação...";
         mensagemCancelamento.classList.remove("erro");
 
         try {
-            // A função do banco confirma a permissão, o status ativo e o motivo; a data vem do servidor.
-            const { data, error } = await banco.rpc("cancelar_chamado", {
+            // O banco registra o pedido pendente; o chamado permanece ativo até a decisão de um gerente.
+            const { data, error } = await banco.rpc("solicitar_cancelamento", {
                 p_chamado_id: chamado.id,
                 p_motivo: motivo
             });
             if (error) throw error;
-            const cancelado = data?.[0];
-            if (!cancelado) throw new Error("Chamado não encontrado.");
-            if (usuarioAtual !== usuario) return;
-
-            // Atualiza imediatamente os cartões, contadores e detalhes com a resposta confirmada pelo banco.
-            renderizarListaChamados(chamadosCarregados.map(item =>
-                item.id === chamado.id ? { ...item, ...cancelado } : item));
-            const listaAtualizada = await exibirChamados();
-            if (usuarioAtual !== usuario) return;
-            informarChamado(chamado.id, listaAtualizada === false
-                ? "Chamado cancelado. Não foi possível consultar outras atualizações."
-                : "Chamado cancelado com sucesso!", listaAtualizada === false);
+            const resultado = data?.[0];
+            if (!resultado) throw new Error("Solicitação não encontrada.");
+            await atualizarResultadoCancelamento(resultado, usuario, "Solicitação enviada. Aguardando aprovação de admin ou chefe.");
         } catch (erro) {
             if (usuarioAtual !== usuario) return;
             if (erro.code === "P0001") {
-                // Outro usuário pode ter encerrado o chamado enquanto o formulário estava aberto.
+                // Outro usuário pode ter solicitado ou encerrado o chamado enquanto o formulário estava aberto.
                 await exibirChamados();
                 if (usuarioAtual !== usuario) return;
-                informarChamado(chamado.id, "O chamado já foi encerrado ou não está disponível para cancelamento.", true);
+                informarChamado(chamado.id, erro.message || "O chamado já possui uma solicitação ou foi encerrado.", true);
             } else {
                 mensagemCancelamento.textContent = erro.code === "22023"
-                    ? erro.message : "Não foi possível cancelar o chamado. Tente novamente.";
+                    ? erro.message : "Não foi possível enviar a solicitação. Tente novamente.";
                 mensagemCancelamento.classList.add("erro");
             }
         } finally {
@@ -685,10 +709,73 @@ function criarFormularioCancelamento(chamado) {
     return formulario;
 }
 
-// Reaproveita um cancelamento em edição durante a atualização automática dos chamados.
-function criarControleCancelamento(chamado, formularioAberto) {
+// Resolve o nome de quem enviou ou decidiu a solicitação utilizando o diretório já carregado.
+function nomeAtendenteSolicitacao(id) {
+    return atendentesDisponiveis.find(pessoa => pessoa.id === id)?.nomeExibicao || "Atendente indisponível";
+}
+
+// Exibe os dados do pedido pendente e permite a decisão somente para quem tem permissão de gerente.
+function criarControleAprovacao(chamado, solicitacao, podeGerenciar) {
+    const bloco = criarElemento("div", "solicitacao-cancelamento", "");
+    bloco.append(
+        criarElemento("h3", "", "Aguardando aprovação de cancelamento"),
+        criarElemento("p", "chamado-descricao", solicitacao.motivo),
+        criarElemento("p", "prioridade-cliente", "Solicitado por: " + nomeAtendenteSolicitacao(solicitacao.solicitante_id) + " · " + new Date(solicitacao.criado_em).toLocaleString("pt-BR"))
+    );
+    if (!podeGerenciar) return bloco;
+
+    const acoes = criarElemento("div", "acoes-edicao-detalhes acoes-aprovacao", "");
+    const aprovar = criarElemento("button", "botao-cancelamento-confirmar", "Aprovar cancelamento");
+    const recusar = criarElemento("button", "botao-editar", "Recusar solicitação");
+    aprovar.type = recusar.type = "button";
+    acoes.append(aprovar, recusar);
+    bloco.append(acoes);
+
+    async function decidir(aprovado) {
+        if (!usuarioAtual || !podeGerenciar || aprovar.disabled) return;
+        const usuario = usuarioAtual;
+        aprovar.disabled = recusar.disabled = true;
+        try {
+            // A decisão utiliza o ID do pedido, impedindo que uma tela antiga decida uma nova solicitação.
+            const { data, error } = await banco.rpc("decidir_cancelamento", {
+                p_solicitacao_id: solicitacao.id,
+                p_aprovar: aprovado
+            });
+            if (error) throw error;
+            const resultado = data?.[0];
+            if (!resultado) throw new Error("Solicitação não encontrada.");
+            await atualizarResultadoCancelamento(resultado, usuario, aprovado
+                ? "Cancelamento aprovado. Chamado encerrado com sucesso!"
+                : "Solicitação recusada. O chamado continua ativo.");
+        } catch (erro) {
+            if (usuarioAtual !== usuario) return;
+            await exibirChamados();
+            if (usuarioAtual !== usuario) return;
+            informarChamado(chamado.id, erro.code === "42501" || erro.code === "P0001"
+                ? erro.message : "Não foi possível registrar a decisão. Tente novamente.", true);
+        } finally {
+            aprovar.disabled = recusar.disabled = false;
+        }
+    }
+    aprovar.addEventListener("click", () => decidir(true));
+    recusar.addEventListener("click", () => decidir(false));
+    return bloco;
+}
+
+// Reaproveita o formulário em edição e troca o botão pela solicitação depois do envio.
+function criarControleCancelamento(chamado, formularioAberto, podeGerenciar) {
     const controle = criarElemento("div", "controle-cancelamento", "");
-    const botao = criarElemento("button", "botao-cancelar-chamado", "Cancelar chamado");
+    const pendente = obterSolicitacaoPendente(chamado);
+    if (pendente) {
+        controle.append(criarControleAprovacao(chamado, pendente, podeGerenciar));
+        return controle;
+    }
+
+    const ultima = obterUltimaSolicitacao(chamado);
+    if (ultima?.estado === "recusada") {
+        controle.append(criarElemento("p", "subtitulo ultimo-cancelamento", "Última solicitação recusada por " + nomeAtendenteSolicitacao(ultima.decidido_por) + "."));
+    }
+    const botao = criarElemento("button", "botao-cancelar-chamado", "Solicitar cancelamento");
     botao.type = "button";
     controle.append(botao);
     if (formularioAberto) {
@@ -854,13 +941,14 @@ function criarEdicaoChamado(chamado, prioridadeAtual, statusAtual) {
 }
 
 // Reutiliza as mesmas cores e textos de prioridade e status nas duas telas.
-function criarIndicadoresChamado(prioridadeAtual, statusAtual) {
+function criarIndicadoresChamado(prioridadeAtual, statusAtual, cancelamentoPendente = false) {
     const flags = criarElemento("span", "flags-chamado", "");
     flags.append(
         criarElemento("span", "flag prioridade-" + (prioridadeAtual || "indefinida"),
             prioridadeAtual ? "Prioridade " + prioridades[prioridadeAtual] : "Prioridade não informada"),
         criarElemento("span", "flag status-" + statusAtual, statusChamados[statusAtual])
     );
+    if (cancelamentoPendente) flags.append(criarElemento("span", "flag flag-cancelamento-pendente", "Aguardando aprovação"));
     return flags;
 }
 
@@ -887,13 +975,15 @@ function criarCartaoResumo(chamado) {
     cartao.dataset.prioridade = prioridadeAtual;
     cartao.dataset.responsavel = chamado.responsavel_id || "sem-responsavel";
     cartao.dataset.grupo = chamadoEncerrado(statusAtual) ? "encerrados" : "ativos";
+    const cancelamentoPendente = !chamadoEncerrado(statusAtual) && Boolean(obterSolicitacaoPendente(chamado));
+    cartao.dataset.cancelamentoPendente = String(cancelamentoPendente);
 
     const topo = criarElemento("span", "chamado-topo", "");
     topo.append(criarElemento("span", "chamado-cliente", chamado.cliente), criarHorarioChamado(chamado.criado_em));
     cartao.append(
         topo,
         criarElemento("span", "chamado-problema", chamado.problema),
-        criarIndicadoresChamado(prioridadeAtual, statusAtual),
+        criarIndicadoresChamado(prioridadeAtual, statusAtual, cancelamentoPendente),
         criarElemento("span", "chamado-responsavel", "Responsável: " + obterNomeResponsavel(chamado))
     );
 
@@ -924,7 +1014,7 @@ function renderizarDetalhesChamado() {
     detalhesChamado.append(
         criarElemento("p", "chamado-cliente", chamado.cliente),
         criarElemento("h2", "", chamado.problema),
-        criarIndicadoresChamado(prioridadeAtual, statusAtual)
+        criarIndicadoresChamado(prioridadeAtual, statusAtual, !encerrado && Boolean(obterSolicitacaoPendente(chamado)))
     );
 
     // A abertura e o encerramento são exibidos separadamente na tela completa.
@@ -963,6 +1053,14 @@ function renderizarDetalhesChamado() {
             criarElemento("h3", "", "Motivo do cancelamento"),
             criarElemento("p", "chamado-descricao", chamado.motivo_cancelamento || "Motivo não registrado para este chamado antigo.")
         );
+        // Os atendentes também veem quem solicitou e quem aprovou o cancelamento.
+        const aprovada = obterUltimaSolicitacao(chamado);
+        if (aprovada?.estado === "aprovada") {
+            motivo.append(
+                criarElemento("p", "prioridade-cliente", "Solicitado por: " + nomeAtendenteSolicitacao(aprovada.solicitante_id)),
+                criarElemento("p", "prioridade-cliente", "Aprovado por: " + nomeAtendenteSolicitacao(aprovada.decidido_por))
+            );
+        }
         detalhesChamado.append(motivo);
     }
 
@@ -982,7 +1080,7 @@ function renderizarDetalhesChamado() {
         edicao.dataset.chamado = chamado.id;
         detalhesChamado.append(edicao);
         detalhesChamado.append(criarControleCancelamento(chamado,
-            cancelamentoAberto?.dataset.chamado === chamado.id ? cancelamentoAberto : null));
+            cancelamentoAberto?.dataset.chamado === chamado.id ? cancelamentoAberto : null, podeGerenciar));
     }
 }
 

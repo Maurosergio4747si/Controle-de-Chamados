@@ -255,6 +255,10 @@ button:disabled { opacity: 0.6; cursor: wait; }
 
 .aba-chamados[aria-pressed="true"] .total-aba { background: #fff; color: #1761a6; }
 
+/* O filtro de aprovações tem seu próprio total sem ocupar espaço no cabeçalho fixo. */
+.botao-pendencias { width: 100%; margin-top: 8px; }
+.botao-pendencias .indicador-valor { font-size: 16px; }
+
 /* Organiza os quatro seletores em duas linhas, com a busca em toda a largura. */
 .filtros-chamados {
     display: grid;
@@ -353,6 +357,7 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .status-aberto { background: #e1effc; color: #1761a6; }
 .status-aguardando-cliente { background: #ede7fa; color: #5e3da0; }
 .prioridade-indefinida, .status-cancelado { background: #e9edf2; color: #46566a; }
+.flag-cancelamento-pendente { background: #fff0c8; color: #815500; }
 
 /* A tela individual mantém todas as informações e ações em uma área independente. */
 .tela-chamado { max-width: 900px; padding: 24px 0 40px; }
@@ -444,6 +449,14 @@ button:disabled { opacity: 0.6; cursor: wait; }
     border: 1px solid #e7c2c2;
     border-radius: 6px;
 }
+.solicitacao-cancelamento {
+    padding: 14px;
+    background: #fff8e7;
+    border: 1px solid #e6c881;
+    border-radius: 6px;
+}
+.acoes-aprovacao { margin-top: 14px; }
+.ultimo-cancelamento { margin: 0 0 10px; }
 
 /* Campos e botão de edição apresentados ao atendente. */
 .edicao-chamado {
@@ -613,6 +626,9 @@ button:disabled { opacity: 0.6; cursor: wait; }
 :root[data-tema="escuro"] .form-cancelamento { border-color: #754657; }
 :root[data-tema="escuro"] .botao-cancelamento-confirmar { background: #a62f41; color: #fff; border-color: #e597a0; }
 :root[data-tema="escuro"] .botao-cancelamento-confirmar:hover { background: #b8394d; }
+/* Solicitações pendentes e seus motivos permanecem legíveis no modo noturno. */
+:root[data-tema="escuro"] .flag-cancelamento-pendente { background: #4b3a20; color: #ffdc88; }
+:root[data-tema="escuro"] .solicitacao-cancelamento { background: #382e20; border-color: #886b38; }
 
 /* No celular, prioriza a lista e mantém criação e filtros adicionais acessíveis por botões. */
 @media (max-width: 760px) {
