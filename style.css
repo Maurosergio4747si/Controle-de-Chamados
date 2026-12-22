@@ -56,13 +56,18 @@ h1 { font-size: 22px; font-weight: 650; }
 }
 .logo-topo .logo-escura { display: none; }
 
-.cabecalho-conteudo, .sessao, .titulo-lista {
+.sessao, .titulo-lista {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 14px;
     flex-wrap: wrap;
 }
+
+/* No computador, a marca e as ações continuam na primeira linha e os contadores na segunda. */
+.cabecalho-conteudo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 14px; }
+.menu-cabecalho { display: contents; }
+.botao-menu, .texto-tema { display: none; }
 
 .sessao { font-size: 14px; }
 
@@ -77,13 +82,13 @@ h1 { font-size: 22px; font-weight: 650; }
     font-size: 23px;
     line-height: 1;
 }
-.botao-sair, .botao-tema {
+.botao-sair, .botao-tema, .botao-menu {
     background: #f5f8fb;
     color: #17304c;
     border: 1px solid #dce3ec;
 }
 
-.botao-sair:hover, .botao-tema:hover { background: #e6eff8; }
+.botao-sair:hover, .botao-tema:hover, .botao-menu:hover { background: #e6eff8; }
 
 /* Centraliza o cartão de autenticação na área disponível da tela. */
 .acesso {
@@ -106,9 +111,10 @@ h1 { font-size: 22px; font-weight: 650; }
 /* Os contadores ficam no cabeçalho e usam botões para aplicar os filtros de resumo. */
 .resumo-chamados {
     display: grid;
+    grid-column: 1 / -1;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 8px;
-    margin: 6px auto 0;
+    margin: 0;
 }
 
 .indicador-resumo {
@@ -583,12 +589,12 @@ button:disabled { opacity: 0.6; cursor: wait; }
 }
 
 /* Mantém os botões ativos e os filtros selecionados identificáveis nos dois temas. */
-:root[data-tema="escuro"] :is(.botao-sair, .botao-tema, .botao-assumir, .botao-editar, .indicador-resumo, .aba-chamados) {
+:root[data-tema="escuro"] :is(.botao-sair, .botao-tema, .botao-menu, .botao-assumir, .botao-editar, .indicador-resumo, .aba-chamados) {
     background: var(--superficie-elevada);
     color: var(--texto-claro);
     border-color: var(--borda-escura);
 }
-:root[data-tema="escuro"] :is(.botao-sair, .botao-tema, .botao-assumir, .botao-editar, .indicador-resumo, .aba-chamados):hover {
+:root[data-tema="escuro"] :is(.botao-sair, .botao-tema, .botao-menu, .botao-assumir, .botao-editar, .indicador-resumo, .aba-chamados):hover {
     background: #30435e;
     border-color: #7ba4cc;
 }
@@ -630,35 +636,77 @@ button:disabled { opacity: 0.6; cursor: wait; }
 :root[data-tema="escuro"] .flag-cancelamento-pendente { background: #4b3a20; color: #ffdc88; }
 :root[data-tema="escuro"] .solicitacao-cancelamento { background: #382e20; border-color: #886b38; }
 
-/* No celular, prioriza a lista e mantém criação e filtros adicionais acessíveis por botões. */
-@media (max-width: 760px) {
-    /* Reduz a altura do topo: marca menor e contadores em uma única linha rolável. */
-    .cabecalho { padding: 5px 0; }
-    .cabecalho-conteudo { gap: 8px; flex-wrap: nowrap; }
-    /* Reserva o espaço do título inteiro; a logo pode encolher proporcionalmente. */
-    .marca-cabecalho { flex: 1; gap: 12px; }
-    .marca-cabecalho > div { flex-shrink: 0; }
-    .logo-topo { flex: 0 1 124px; width: 124px; min-width: 0; }
-    .cabecalho h1 { font-size: 13px; line-height: 1.2; white-space: nowrap; }
-    .cabecalho p { display: none; }
-    .acoes-cabecalho { gap: 6px; }
-    .botao-tema { width: 32px; height: 32px; font-size: 20px; }
-    .sessao { flex-shrink: 0; gap: 5px; justify-content: flex-end; font-size: 11px; }
-    .botao-sair { font-size: 12px; padding: 6px 9px; }
-    .painel { grid-template-columns: 1fr; padding: 14px 0; gap: 12px; }
-    .resumo-chamados {
-        grid-template-columns: none;
-        grid-auto-flow: column;
-        grid-auto-columns: max-content;
-        gap: 6px;
-        overflow-x: auto;
-        padding-bottom: 3px;
-        margin-top: 5px;
+/* Celulares e tablets usam o layout móvel; telas largas com toque também entram nesta regra. */
+@media (max-width: 1024px), (hover: none) and (pointer: coarse) {
+    .container { width: min(900px, calc(100% - 28px)); }
+    .cabecalho { padding: 6px 0; }
+    .cabecalho-conteudo {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: calc(100% - 28px);
+        gap: 12px;
     }
-    .indicador-resumo { gap: 6px; padding: 6px 8px; min-height: 34px; }
-    .indicador-rotulo { font-size: 11px; }
-    .indicador-valor { font-size: 16px; }
-    .container { width: calc(100% - 28px); }
+    .marca-cabecalho { gap: 0; }
+    .logo-topo { width: min(164px, 60vw); }
+    /* Mantém o título acessível a leitores de tela, liberando espaço visual para a marca e o menu. */
+    .marca-cabecalho > div {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+    .botao-menu {
+        display: grid;
+        place-items: center;
+        flex: 0 0 46px;
+        width: 46px;
+        height: 46px;
+        padding: 0;
+        font-size: 24px;
+        line-height: 1;
+    }
+
+    /* O menu fechado não ocupa espaço; ao abrir, sobrepõe a lista e pode rolar em telas baixas. */
+    .menu-cabecalho { display: none; }
+    .cabecalho.menu-aberto .menu-cabecalho {
+        position: absolute;
+        top: calc(100% + 6px);
+        right: 14px;
+        display: grid;
+        gap: 12px;
+        width: min(380px, calc(100% - 28px));
+        max-height: calc(100vh - 76px);
+        max-height: calc(100dvh - 76px);
+        overflow-y: auto;
+        padding: 12px;
+        background: #fff;
+        border: 1px solid #c6d8ec;
+        border-radius: 10px;
+        box-shadow: 0 10px 26px #17304c30;
+    }
+    :root[data-tema="escuro"] .cabecalho.menu-aberto .menu-cabecalho {
+        background: var(--superficie-escura);
+        border-color: var(--borda-escura);
+        box-shadow: 0 10px 26px #0007;
+    }
+    .acoes-cabecalho { gap: 8px; justify-content: space-between; flex-wrap: wrap; }
+    .botao-tema { display: flex; align-items: center; gap: 8px; width: auto; height: 44px; padding: 8px 12px; font-size: 22px; }
+    .texto-tema { display: inline; font-size: 13px; }
+    .sessao { gap: 8px; justify-content: flex-end; font-size: 12px; }
+    .botao-sair { min-height: 44px; padding: 10px 14px; }
+    .resumo-chamados { grid-template-columns: 1fr; gap: 6px; margin: 0; }
+    .resumo-chamados .indicador-resumo { min-height: 48px; padding: 10px 12px; }
+    .resumo-chamados .indicador-valor { font-size: 20px; }
+
+    /* Os controles mudam de tema imediatamente no toque e mantêm uma área confortável. */
+    button { transition: none; }
+    :is(.painel, .tela-chamado, .acesso) button { min-height: 44px; }
+    /* Campos em 16px evitam zoom ao digitar em dispositivos móveis. */
+    :is(input, textarea, select) { min-height: 46px; font-size: 16px; }
+    .painel { grid-template-columns: 1fr; padding: 14px 0; gap: 12px; }
     .cartao { padding: 16px; }
     .somente-mobile { display: inline-block; }
     .painel:not(.novo-chamado-aberto) .area-novo-chamado { display: none; }
@@ -667,6 +715,7 @@ button:disabled { opacity: 0.6; cursor: wait; }
     .titulo-lista { gap: 10px; }
     .titulo-lista h2 { font-size: 18px; }
     .abas-chamados { margin-top: 12px; }
+    .painel .aba-chamados { min-height: 48px; }
     .filtros-chamados {
         grid-template-columns: minmax(0, 1fr) auto;
         gap: 8px;
@@ -682,28 +731,24 @@ button:disabled { opacity: 0.6; cursor: wait; }
         gap: 10px;
     }
     .lista-chamados { margin-top: 12px; gap: 10px; }
-    .chamado { padding: 12px 14px; }
+    .painel .chamado { padding: 16px; min-height: 124px; }
     .tela-chamado { padding: 14px 0 24px; }
+    /* Na tela individual, informações e ações ficam empilhadas em celulares e tablets. */
+    .navegacao-chamado { margin-bottom: 12px; }
+    #voltar-chamados, #voltar-novo-mobile { min-width: 110px; }
+    .detalhes-datas, .edicao-chamado { grid-template-columns: 1fr; }
+    .acoes-responsavel, .acoes-edicao-detalhes { flex-direction: column; align-items: stretch; }
+    .acoes-responsavel label { flex: 0 1 auto; }
+    .acoes-edicao-detalhes button { width: 100%; }
+    .tela-chamado .botao-editar { justify-self: stretch; }
+    .controle-edicao-detalhes > button, .controle-cancelamento > button { width: 100%; }
     .rodape-conteudo { font-size: 12px; }
 }
 
 /* Empilha os campos de edição em celulares mais estreitos. */
 @media (max-width: 440px) {
-    /* Empilha o perfil e o botão Sair para liberar largura à marca e ao título. */
-    .sessao { flex-direction: column; align-items: center; gap: 2px; }
-    .botao-sair { padding: 3px 9px; }
     /* Em telas pequenas, os seletores expandidos ocupam uma coluna. */
     .filtros-chamados.filtros-expandidos .filtros-opcoes { grid-template-columns: 1fr; }
     .filtros-chamados .botao-editar { justify-self: stretch; }
-    .detalhes-datas { grid-template-columns: 1fr; }
     .detalhes-chamado h2 { font-size: 21px; }
-    .edicao-chamado { grid-template-columns: 1fr; }
-    .botao-editar { justify-self: stretch; }
-}
-
-/* Em celulares estreitos, o logo encolhe proporcionalmente e o título continua em uma linha. */
-@media (max-width: 360px) {
-    .marca-cabecalho { gap: 8px; }
-    .cabecalho h1 { font-size: 12px; }
-    .acoes-cabecalho { gap: 4px; }
 }

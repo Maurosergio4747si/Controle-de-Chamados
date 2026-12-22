@@ -33,39 +33,46 @@
                     <p>Registre e acompanhe os chamados dos seus clientes.</p>
                 </div>
             </div>
-            <div class="acoes-cabecalho">
-                <!-- Controle de aparência disponível inclusive na tela de login. -->
-                <button type="button" id="alternar-tema" class="botao-tema" aria-label="Modo escuro" aria-pressed="false" title="Ativar modo escuro">
-                    <span id="icone-tema" aria-hidden="true">☾</span>
-                </button>
-                <div id="sessao" class="sessao" hidden>
-                    <span id="perfil"></span>
-                    <button type="button" id="sair" class="botao-sair">Sair</button>
+            <!-- O botão aparece no layout móvel e controla a visibilidade do mesmo conjunto de ações. -->
+            <button type="button" id="abrir-menu-movel" class="botao-menu" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu-cabecalho">
+                <span id="icone-menu" aria-hidden="true">☰</span>
+            </button>
+            <div id="menu-cabecalho" class="menu-cabecalho">
+                <div class="acoes-cabecalho">
+                    <!-- Controle de aparência disponível inclusive na tela de login. -->
+                    <button type="button" id="alternar-tema" class="botao-tema" aria-label="Modo escuro" aria-pressed="false" title="Ativar modo escuro">
+                        <span id="icone-tema" aria-hidden="true">☾</span>
+                        <span id="texto-tema" class="texto-tema" aria-hidden="true">Modo escuro</span>
+                    </button>
+                    <div id="sessao" class="sessao" hidden>
+                        <span id="perfil"></span>
+                        <button type="button" id="sair" class="botao-sair">Sair</button>
+                    </div>
+                </div>
+                <!-- Os mesmos contadores são mostrados no cabeçalho desktop ou dentro do menu móvel. -->
+                <div id="resumo-chamados" class="resumo-chamados" role="group" aria-label="Filtros por contador de chamados" hidden>
+                    <button type="button" class="indicador-resumo" data-filtro-contador="aberto" aria-pressed="false" disabled>
+                        <span class="indicador-rotulo">Abertos</span>
+                        <strong class="indicador-valor" data-contador="aberto">—</strong>
+                    </button>
+                    <button type="button" class="indicador-resumo" data-filtro-contador="em-andamento" aria-pressed="false" disabled>
+                        <span class="indicador-rotulo">Em andamento</span>
+                        <strong class="indicador-valor" data-contador="em-andamento">—</strong>
+                    </button>
+                    <button type="button" class="indicador-resumo" data-filtro-contador="aguardando-cliente" aria-pressed="false" disabled>
+                        <span class="indicador-rotulo">Aguardando cliente</span>
+                        <strong class="indicador-valor" data-contador="aguardando-cliente">—</strong>
+                    </button>
+                    <button type="button" class="indicador-resumo indicador-urgentes" data-filtro-contador="urgentes" aria-pressed="false" disabled>
+                        <span class="indicador-rotulo">Urgentes ativos</span>
+                        <strong class="indicador-valor" data-contador="urgentes">—</strong>
+                    </button>
+                    <button type="button" class="indicador-resumo" data-filtro-contador="encerrados" aria-pressed="false" disabled>
+                        <span class="indicador-rotulo">Encerrados</span>
+                        <strong class="indicador-valor" data-contador="encerrados">—</strong>
+                    </button>
                 </div>
             </div>
-        </div>
-        <!-- Os números representam todos os chamados autorizados e cada botão aplica um filtro. -->
-        <div id="resumo-chamados" class="container resumo-chamados" role="group" aria-label="Filtros por contador de chamados" hidden>
-            <button type="button" class="indicador-resumo" data-filtro-contador="aberto" aria-pressed="false" disabled>
-                <span class="indicador-rotulo">Abertos</span>
-                <strong class="indicador-valor" data-contador="aberto">—</strong>
-            </button>
-            <button type="button" class="indicador-resumo" data-filtro-contador="em-andamento" aria-pressed="false" disabled>
-                <span class="indicador-rotulo">Em andamento</span>
-                <strong class="indicador-valor" data-contador="em-andamento">—</strong>
-            </button>
-            <button type="button" class="indicador-resumo" data-filtro-contador="aguardando-cliente" aria-pressed="false" disabled>
-                <span class="indicador-rotulo">Aguardando cliente</span>
-                <strong class="indicador-valor" data-contador="aguardando-cliente">—</strong>
-            </button>
-            <button type="button" class="indicador-resumo indicador-urgentes" data-filtro-contador="urgentes" aria-pressed="false" disabled>
-                <span class="indicador-rotulo">Urgentes ativos</span>
-                <strong class="indicador-valor" data-contador="urgentes">—</strong>
-            </button>
-            <button type="button" class="indicador-resumo" data-filtro-contador="encerrados" aria-pressed="false" disabled>
-                <span class="indicador-rotulo">Encerrados</span>
-                <strong class="indicador-valor" data-contador="encerrados">—</strong>
-            </button>
         </div>
     </header>
 

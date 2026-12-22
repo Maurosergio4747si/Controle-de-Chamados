@@ -1,6 +1,6 @@
 # Controle de Chamados
 
-**Versão atual: 0.18**
+**Versão atual: 0.19**
 
 Sistema web para registrar, acompanhar e gerenciar chamados de suporte. Os clientes podem informar os problemas encontrados e acompanhar o atendimento, enquanto a equipe de suporte administra as prioridades e a situação de cada chamado.
 
@@ -31,7 +31,7 @@ O armazenamento é compartilhado pela internet por meio do Supabase, permitindo 
 - Solicitação de cancelamento de chamados ativos pelo atendente, com motivo obrigatório e aprovação ou recusa pelos gerentes, preservando o histórico e a data de encerramento quando aprovado.
 - Indicação e filtro de cancelamentos que aguardam aprovação, com manutenção do status ativo até a decisão.
 - Importação de chamados de versões anteriores armazenados no navegador.
-- Interface responsiva para computadores e dispositivos móveis, com acesso direto à lista e controles de filtros recolhíveis no celular.
+- Interface responsiva para computadores, celulares e tablets, com menu móvel, acesso direto à lista, controles de filtros recolhíveis e ações adaptadas ao toque.
 
 ### Prioridades
 
@@ -138,6 +138,13 @@ Para utilizar uma instância independente do sistema:
 O controle de acesso aos chamados é aplicado por meio de políticas de Row Level Security (RLS) no banco de dados. Use apenas a chave pública na configuração do navegador e mantenha as chaves administrativas fora do código e do repositório.
 
 ## Histórico de versões
+
+### Versão 0.19 — 22/12/2026
+
+- Cabeçalho compacto para celulares e tablets com a logo oficial e menu sanduíche.
+- Contadores clicáveis, troca de tema e saída da conta reunidos no menu móvel, com fechamento automático ao selecionar um contador.
+- Cartões, abas, busca, formulários e botões otimizados para toque, com ações empilhadas na tela individual.
+- Preservação do layout desktop e dos fluxos de atendimento, incluindo aprovação de cancelamentos.
 
 ### Versão 0.18 — 22/12/2026
 

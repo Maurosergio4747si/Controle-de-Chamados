@@ -33,6 +33,12 @@ const resumoChamados = document.getElementById("resumo-chamados");
 const botoesContadores = document.querySelectorAll("[data-filtro-contador]");
 const filtroCancelamentosPendentes = document.getElementById("filtro-cancelamentos-pendentes");
 const logoTopo = document.getElementById("logo-topo");
+const cabecalho = document.querySelector(".cabecalho");
+const botaoMenuMovel = document.getElementById("abrir-menu-movel");
+const menuCabecalho = document.getElementById("menu-cabecalho");
+const iconeMenu = document.getElementById("icone-menu");
+// Usa a mesma condição do CSS para reconhecer celulares, tablets e telas com toque.
+const layoutMovel = window.matchMedia("(max-width: 1024px), (hover: none) and (pointer: coarse)");
 const modeloEdicaoDetalhes = document.getElementById("modelo-edicao-detalhes");
 const modeloCancelamento = document.getElementById("modelo-cancelamento");
 // Elementos da navegação entre a lista e a tela individual.
@@ -342,13 +348,43 @@ filtroPrioridade.addEventListener("change", reiniciarExibicao);
 filtroCliente.addEventListener("change", reiniciarExibicao);
 filtroResponsavel.addEventListener("change", reiniciarExibicao);
 botaoLimparFiltros.addEventListener("click", limparFiltros);
+
+// O menu usa uma única classe para controlar a aparência e os atributos de acessibilidade.
+function definirMenuMovel(aberto, devolverFoco = false) {
+    const visivel = aberto && layoutMovel.matches;
+    cabecalho.classList.toggle("menu-aberto", visivel);
+    botaoMenuMovel.setAttribute("aria-expanded", String(visivel));
+    botaoMenuMovel.setAttribute("aria-label", visivel ? "Fechar menu" : "Abrir menu");
+    iconeMenu.textContent = visivel ? "✕" : "☰";
+    if (devolverFoco && layoutMovel.matches) botaoMenuMovel.focus({ preventScroll: true });
+}
+
+botaoMenuMovel.addEventListener("click", () => definirMenuMovel(!cabecalho.classList.contains("menu-aberto")));
+// Um toque fora do menu ou a tecla Escape fecha o painel sem mudar os filtros.
+document.addEventListener("click", evento => {
+    if (cabecalho.classList.contains("menu-aberto") &&
+        !menuCabecalho.contains(evento.target) && !botaoMenuMovel.contains(evento.target)) {
+        definirMenuMovel(false);
+    }
+});
+document.addEventListener("keydown", evento => {
+    if (evento.key === "Escape" && cabecalho.classList.contains("menu-aberto")) {
+        definirMenuMovel(false, true);
+    }
+});
+// Ao girar o tablet ou mudar para o layout desktop, o menu volta ao estado fechado.
+layoutMovel.addEventListener("change", () => definirMenuMovel(false));
 // Aumenta o limite atual sem mudar a ordenação ou os critérios selecionados.
 botaoExibirMais.addEventListener("click", () => {
     limiteExibicao += tamanhoLote;
     aplicarFiltros();
 });
 for (const botao of botoesContadores) {
-    botao.addEventListener("click", () => selecionarFiltroContador(botao.dataset.filtroContador));
+    botao.addEventListener("click", () => {
+        selecionarFiltroContador(botao.dataset.filtroContador);
+        // Os contadores móveis continuam usando os mesmos filtros e fecham o menu após o toque.
+        if (layoutMovel.matches && menuCabecalho.contains(botao)) definirMenuMovel(false, true);
+    });
 }
 // Clicar na logo volta ao início da tela atual, sem alterar a navegação ou os filtros.
 logoTopo.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
@@ -1205,6 +1241,7 @@ function mostrarSessao(usuario) {
 
     usuarioAtual = novoUsuario;
     atendente = novoAtendente;
+    definirMenuMovel(false);
     // Limpa os dados anteriores e invalida consultas pendentes ao trocar de conta ou sair.
     versaoConsulta++;
     chamadosCarregados = [];
@@ -1285,6 +1322,7 @@ formularioLogin.addEventListener("submit", async evento => {
 
 // Encerra a sessão deste navegador e retorna à tela de login.
 document.getElementById("sair").addEventListener("click", async () => {
+    definirMenuMovel(false);
     try {
         const { error } = await banco.auth.signOut({ scope: "local" });
         if (error) throw error;

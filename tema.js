@@ -14,6 +14,7 @@ document.documentElement.dataset.tema = temaAtual;
 document.addEventListener("DOMContentLoaded", () => {
     const botaoTema = document.getElementById("alternar-tema");
     const iconeTema = document.getElementById("icone-tema");
+    const textoTema = document.getElementById("texto-tema");
 
     // O atributo data-tema ativa as cores e a logo correspondentes no CSS.
     function atualizarTema() {
@@ -22,6 +23,8 @@ document.addEventListener("DOMContentLoaded", () => {
         botaoTema.setAttribute("aria-pressed", String(escuro));
         botaoTema.title = escuro ? "Ativar modo claro" : "Ativar modo escuro";
         iconeTema.textContent = escuro ? "☀" : "☾";
+        // O menu móvel também apresenta o nome do tema para tornar a ação mais clara.
+        textoTema.textContent = escuro ? "Modo claro" : "Modo escuro";
     }
 
     atualizarTema();
