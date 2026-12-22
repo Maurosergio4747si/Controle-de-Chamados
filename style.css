@@ -1,6 +1,7 @@
 ﻿/* Estilos base, tipografia e cores gerais utilizadas em toda a aplicação. */
 :root {
     font-family: "Segoe UI", system-ui, sans-serif;
+    color-scheme: light;
     color: #20314a;
     background: #f2f5f9;
 }
@@ -53,6 +54,7 @@ h1 { font-size: 22px; font-weight: 650; }
     height: auto;
     display: block;
 }
+.logo-topo .logo-escura { display: none; }
 
 .cabecalho-conteudo, .sessao, .titulo-lista {
     display: flex;
@@ -64,13 +66,24 @@ h1 { font-size: 22px; font-weight: 650; }
 
 .sessao { font-size: 14px; }
 
-.botao-sair {
+/* Agrupa o seletor de tema e a sessão sem alterar o comportamento do cabeçalho fixo. */
+.acoes-cabecalho { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.botao-tema {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    font-size: 23px;
+    line-height: 1;
+}
+.botao-sair, .botao-tema {
     background: #f5f8fb;
     color: #17304c;
     border: 1px solid #dce3ec;
 }
 
-.botao-sair:hover { background: #e6eff8; }
+.botao-sair:hover, .botao-tema:hover { background: #e6eff8; }
 
 /* Centraliza o cartão de autenticação na área disponível da tela. */
 .acesso {
@@ -466,6 +479,114 @@ button:disabled { opacity: 0.6; cursor: wait; }
     font-size: 13px;
 }
 
+/* Modo noturno: as variáveis reúnem a paleta escura do sistema em um só lugar.
+   O atributo data-tema no HTML ativa essas regras; a aparência clara mantém seus estilos existentes. */
+:root[data-tema="escuro"] {
+    color-scheme: dark;
+    --fundo-escuro: #101827;
+    --superficie-escura: #192436;
+    --superficie-elevada: #202e43;
+    --controle-escuro: #111c2c;
+    --borda-escura: #40516a;
+    --texto-claro: #e9f0f9;
+    --texto-secundario: #b0bfd3;
+    --azul-claro: #9acfff;
+    --acao-escura: #245e9c;
+    --acao-hover: #326fab;
+    background: var(--fundo-escuro);
+    color: var(--texto-claro);
+}
+
+/* Cabeçalho, rodapé e marca noturna mantêm o mesmo espaço e a mesma navegação. */
+:root[data-tema="escuro"] :is(.cabecalho, .rodape) {
+    background: #142136;
+    color: var(--texto-claro);
+    border-color: var(--borda-escura);
+    box-shadow: 0 2px 8px #0004;
+}
+:root[data-tema="escuro"] .logo-topo {
+    position: relative;
+    aspect-ratio: 1881 / 558;
+    overflow: hidden;
+    mix-blend-mode: lighten;
+}
+:root[data-tema="escuro"] .logo-topo .logo-clara { display: none; }
+/* O PNG escuro é quadrado; enquadra sua marca central sem distorcer o arquivo. */
+:root[data-tema="escuro"] .logo-topo .logo-escura {
+    display: block;
+    position: absolute;
+    width: 132%;
+    height: auto;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+/* Superfícies, cartões, formulários e textos secundários recebem contraste apropriado. */
+:root[data-tema="escuro"] .cartao {
+    background: var(--superficie-escura);
+    border-color: var(--borda-escura);
+    box-shadow: 0 3px 12px #0002;
+}
+:root[data-tema="escuro"] :is(.chamado, .responsavel-chamado, .edicao-detalhes) {
+    background: var(--superficie-elevada);
+    border-color: var(--borda-escura);
+    color: var(--texto-claro);
+}
+:root[data-tema="escuro"] .chamado:hover { background: #283a54; border-color: #7ba4cc; }
+:root[data-tema="escuro"] :is(.cabecalho p, .subtitulo, .indicador-rotulo, .chamado time,
+    .chamado-responsavel, .detalhes-datas dt, .chamado-descricao, .prioridade-cliente, .lista-vazia, .rodape) {
+    color: var(--texto-secundario);
+}
+:root[data-tema="escuro"] .chamado-cliente { color: var(--azul-claro); }
+:root[data-tema="escuro"] :is(.filtros-chamados, .detalhes-datas, .edicao-chamado, .lista-vazia) {
+    border-color: var(--borda-escura);
+}
+:root[data-tema="escuro"] :is(input, textarea, select, option) {
+    background: var(--controle-escuro);
+    color: var(--texto-claro);
+    border-color: var(--borda-escura);
+}
+:root[data-tema="escuro"] :is(input, textarea)::placeholder { color: #a6b5c9; }
+:root[data-tema="escuro"] :is(input:focus, textarea:focus, select:focus, button:focus-visible) {
+    outline-color: #78b9f7;
+    border-color: #78b9f7;
+}
+
+/* Mantém os botões ativos e os filtros selecionados identificáveis nos dois temas. */
+:root[data-tema="escuro"] :is(.botao-sair, .botao-tema, .botao-assumir, .botao-editar, .indicador-resumo, .aba-chamados) {
+    background: var(--superficie-elevada);
+    color: var(--texto-claro);
+    border-color: var(--borda-escura);
+}
+:root[data-tema="escuro"] :is(.botao-sair, .botao-tema, .botao-assumir, .botao-editar, .indicador-resumo, .aba-chamados):hover {
+    background: #30435e;
+    border-color: #7ba4cc;
+}
+:root[data-tema="escuro"] :is(.botao-principal, .aba-chamados[aria-pressed="true"], .indicador-resumo[aria-pressed="true"]) {
+    background: var(--acao-escura);
+    color: #fff;
+    border-color: #5393cc;
+}
+:root[data-tema="escuro"] :is(.botao-principal, .aba-chamados[aria-pressed="true"], .indicador-resumo[aria-pressed="true"]):hover {
+    background: var(--acao-hover);
+}
+:root[data-tema="escuro"] .total-aba { background: #344760; color: var(--texto-claro); }
+:root[data-tema="escuro"] .aba-chamados[aria-pressed="true"] .total-aba { background: #172b44; color: #d6ebff; }
+:root[data-tema="escuro"] .indicador-urgentes .indicador-valor { color: #ffb4b6; }
+:root[data-tema="escuro"] .indicador-resumo[aria-pressed="true"] :is(.indicador-rotulo, .indicador-valor) { color: #fff; }
+
+/* Prioridades, estados e mensagens mantêm seus significados e usam textos claros nos fundos escuros. */
+:root[data-tema="escuro"] :is(.prioridade-baixa, .status-finalizado) { background: #244637; color: #aeedc4; }
+:root[data-tema="escuro"] :is(.prioridade-media, .status-em-andamento) { background: #4b3a20; color: #ffdc88; }
+:root[data-tema="escuro"] .prioridade-alta { background: #513823; color: #ffc390; }
+:root[data-tema="escuro"] .prioridade-urgente { background: #502b38; color: #ffb4b6; }
+:root[data-tema="escuro"] .status-aberto { background: #213a55; color: #b2dbff; }
+:root[data-tema="escuro"] .status-aguardando-cliente { background: #3d3057; color: #dfcaff; }
+:root[data-tema="escuro"] :is(.prioridade-indefinida, .status-cancelado) { background: #354253; color: #e0e7f1; }
+:root[data-tema="escuro"] :is(.mensagem, .aviso-lista) { color: #a9e9bd; }
+:root[data-tema="escuro"] .erro { color: #ffb4b6; }
+
 /* No celular, prioriza a lista e mantém criação e filtros adicionais acessíveis por botões. */
 @media (max-width: 760px) {
     /* Reduz a altura do topo: marca menor e contadores em uma única linha rolável. */
@@ -477,6 +598,8 @@ button:disabled { opacity: 0.6; cursor: wait; }
     .logo-topo { flex: 0 1 124px; width: 124px; min-width: 0; }
     .cabecalho h1 { font-size: 13px; line-height: 1.2; white-space: nowrap; }
     .cabecalho p { display: none; }
+    .acoes-cabecalho { gap: 6px; }
+    .botao-tema { width: 32px; height: 32px; font-size: 20px; }
     .sessao { flex-shrink: 0; gap: 5px; justify-content: flex-end; font-size: 11px; }
     .botao-sair { font-size: 12px; padding: 6px 9px; }
     .painel { grid-template-columns: 1fr; padding: 14px 0; gap: 12px; }
@@ -533,4 +656,11 @@ button:disabled { opacity: 0.6; cursor: wait; }
     .detalhes-chamado h2 { font-size: 21px; }
     .edicao-chamado { grid-template-columns: 1fr; }
     .botao-editar { justify-self: stretch; }
+}
+
+/* Em celulares estreitos, o logo encolhe proporcionalmente e o título continua em uma linha. */
+@media (max-width: 360px) {
+    .marca-cabecalho { gap: 8px; }
+    .cabecalho h1 { font-size: 12px; }
+    .acoes-cabecalho { gap: 4px; }
 }

@@ -14,10 +14,12 @@ const arquivos = {
     "/index.html": ["index.html", "text/html; charset=utf-8"],
     "/style.css": ["style.css", "text/css; charset=utf-8"],
     "/script.js": ["script.js", "text/javascript; charset=utf-8"],
+    "/tema.js": ["tema.js", "text/javascript; charset=utf-8"],
     "/supabase-config.js": ["supabase-config.js", "text/javascript; charset=utf-8"],
     // Permite servir as imagens da Two Simple também na execução pelo servidor local.
     "/Logo%20Two%20Simple%20clara%20oficial.png": ["Logo Two Simple clara oficial.png", "image/png"],
     "/logo-two-simple-header-2026-12-22.png": ["logo-two-simple-header-2026-12-22.png", "image/png"],
+    "/logo-two-simple-escuro.png": ["logo-two-simple-escuro.png", "image/png"],
     // Disponibiliza os ícones da aba e dos atalhos do celular, além das informações do manifesto.
     "/favicon.ico": ["favicon.ico", "image/x-icon"],
     "/icons/icone-32.png": ["icons/icone-32.png", "image/png"],

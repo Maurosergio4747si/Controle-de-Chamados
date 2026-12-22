@@ -1,6 +1,6 @@
 # Controle de Chamados
 
-**Versão atual: 0.15**
+**Versão atual: 0.16**
 
 Sistema web para registrar, acompanhar e gerenciar chamados de suporte. Os clientes podem informar os problemas encontrados e acompanhar o atendimento, enquanto a equipe de suporte administra as prioridades e a situação de cada chamado.
 
@@ -25,7 +25,8 @@ O armazenamento é compartilhado pela internet por meio do Supabase, permitindo 
 - Cartões resumidos e tela individual com descrição completa, datas e ações de atendimento, preservando os filtros ao voltar para a lista.
 - Exibição progressiva da lista em grupos de 10 chamados, com botão Exibir mais.
 - Contadores clicáveis que filtram os chamados por status ou urgência, integrados aos demais critérios.
-- Cabeçalho fixo compacto com fundo azul-claro, logo original da Two Simple, contadores e atalho para voltar ao topo.
+- Cabeçalho fixo compacto com logo original da Two Simple, contadores e atalho para voltar ao topo.
+- Temas claro e escuro com as respectivas logos oficiais, alternância pelo cabeçalho e preferência de aparência salva no navegador.
 - Tela individual dos chamados encerrados em modo de consulta, com todos os dados e a data de encerramento.
 - Importação de chamados de versões anteriores armazenados no navegador.
 - Interface responsiva para computadores e dispositivos móveis, com acesso direto à lista e controles de filtros recolhíveis no celular.
@@ -80,11 +81,13 @@ Controle-de-Chamados/
 ├── style.css            # Estilos e responsividade
 ├── Logo Two Simple clara oficial.png # Logo original quadrada
 ├── logo-two-simple-header-2026-12-22.png # Logo horizontal usada no cabeçalho
+├── logo-two-simple-escuro.png # Logo oficial usada no tema escuro
 ├── icone-two-simple.png # Arte oficial do ícone
 ├── favicon.ico         # Ícone da aba em vários tamanhos
 ├── icons/              # Ícones PNG para navegadores e atalhos
 ├── manifest.webmanifest # Nome e ícones para os atalhos do site
 ├── script.js            # Lógica do sistema e integração com o Supabase
+├── tema.js              # Alternância e armazenamento da preferência de tema
 ├── supabase-config.js   # URL e chave pública do projeto Supabase
 ├── supabase.sql         # Estrutura do banco e políticas de acesso
 ├── supabase/
@@ -131,6 +134,13 @@ Para utilizar uma instância independente do sistema:
 O controle de acesso aos chamados é aplicado por meio de políticas de Row Level Security (RLS) no banco de dados. Use apenas a chave pública na configuração do navegador e mantenha as chaves administrativas fora do código e do repositório.
 
 ## Histórico de versões
+
+### Versão 0.16 — 22/12/2026
+
+- Alternância entre modo claro e escuro pelo botão de lua/sol do cabeçalho, disponível desde a tela de login.
+- Paleta noturna aplicada aos cartões, formulários, filtros, contadores, abas, tela individual, mensagens e rodapé, com identificação por cores dos status e prioridades.
+- Troca automática entre as duas logos oficiais da Two Simple de acordo com o tema.
+- Preferência de aparência salva no navegador e recuperada antes do carregamento dos estilos.
 
 ### Versão 0.15 — 22/12/2026
 

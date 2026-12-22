@@ -10,6 +10,8 @@
     <link rel="icon" href="icons/icone-32.png?v=0.15" type="image/png" sizes="32x32">
     <link rel="apple-touch-icon" href="icons/icone-180.png?v=0.15" sizes="180x180">
     <link rel="manifest" href="manifest.webmanifest?v=0.15">
+    <!-- Recupera o tema salvo antes de carregar os estilos, evitando a troca de cor ao abrir a página. -->
+    <script src="tema.js"></script>
     <link rel="stylesheet" href="style.css">
     <!-- Carrega o SDK do Supabase, a configuração do banco e a lógica do sistema nessa ordem. -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
@@ -23,16 +25,23 @@
             <div class="marca-cabecalho">
                 <!-- Usa a imagem horizontal fornecida da Two Simple e permite retornar ao início da página. -->
                 <button type="button" id="logo-topo" class="logo-topo" aria-label="Two Simple — voltar ao topo">
-                    <img src="logo-two-simple-header-2026-12-22.png" alt="Two Simple" width="1881" height="558">
+                    <img class="logo-clara" src="logo-two-simple-header-2026-12-22.png" alt="Two Simple" width="1881" height="558">
+                    <img class="logo-escura" src="logo-two-simple-escuro.png" alt="Two Simple" width="800" height="800">
                 </button>
                 <div>
                     <h1>Controle de Chamados</h1>
                     <p>Registre e acompanhe os chamados dos seus clientes.</p>
                 </div>
             </div>
-            <div id="sessao" class="sessao" hidden>
-                <span id="perfil"></span>
-                <button type="button" id="sair" class="botao-sair">Sair</button>
+            <div class="acoes-cabecalho">
+                <!-- Controle de aparência disponível inclusive na tela de login. -->
+                <button type="button" id="alternar-tema" class="botao-tema" aria-label="Modo escuro" aria-pressed="false" title="Ativar modo escuro">
+                    <span id="icone-tema" aria-hidden="true">☾</span>
+                </button>
+                <div id="sessao" class="sessao" hidden>
+                    <span id="perfil"></span>
+                    <button type="button" id="sair" class="botao-sair">Sair</button>
+                </div>
             </div>
         </div>
         <!-- Os números representam todos os chamados autorizados e cada botão aplica um filtro. -->
