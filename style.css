@@ -24,39 +24,33 @@ h1, h2, h3, p { margin: 0; }
     top: 0;
     z-index: 20;
     flex-shrink: 0;
-    background: #e1edf7;
+    background: #d2e7f6;
     color: #17304c;
     padding: 6px 0 8px;
-    border-bottom: 1px solid #c5dce8;
+    border-bottom: 1px solid #b6d5e8;
     box-shadow: 0 2px 8px #17304c14;
 }
 
 h1 { font-size: 22px; font-weight: 650; }
 .cabecalho p { margin-top: 4px; color: #5c6b7d; font-size: 13px; }
 
-/* Enquadra a marca central do PNG quadrado, mantendo as proporções da imagem original.
-   O modo darken integra o fundo claro do arquivo à cor do cabeçalho. */
-.marca-cabecalho { display: flex; align-items: center; gap: 14px; min-width: 0; }
+/* A nova logo horizontal é exibida inteira; o espaço entre a marca e o título
+   garante respiro para todas as letras. O modo darken integra seu fundo claro ao topo. */
+.marca-cabecalho { display: flex; align-items: center; gap: 22px; min-width: 0; }
 .marca-cabecalho > div { min-width: 0; }
 .logo-topo {
-    position: relative;
     flex-shrink: 0;
-    width: 128px;
-    height: 36px;
+    width: 164px;
     padding: 0;
     border: 0;
     border-radius: 0;
     background: transparent;
-    overflow: hidden;
     mix-blend-mode: darken;
 }
 .logo-topo img {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 172px;
+    /* A altura automática acompanha a largura real, sem esticar ou cortar a arte. */
+    width: 100%;
     height: auto;
-    transform: translate(-50%, -50%);
     display: block;
 }
 
@@ -469,10 +463,11 @@ button:disabled { opacity: 0.6; cursor: wait; }
     /* Reduz a altura do topo: marca menor e contadores em uma única linha rolável. */
     .cabecalho { padding: 5px 0; }
     .cabecalho-conteudo { gap: 8px; flex-wrap: nowrap; }
-    .marca-cabecalho { flex: 1; gap: 8px; }
-    .logo-topo { width: 96px; height: 28px; }
-    .logo-topo img { width: 129px; }
-    .cabecalho h1 { font-size: 13px; line-height: 1.2; }
+    /* Reserva o espaço do título inteiro; a logo pode encolher proporcionalmente. */
+    .marca-cabecalho { flex: 1; gap: 12px; }
+    .marca-cabecalho > div { flex-shrink: 0; }
+    .logo-topo { flex: 0 1 124px; width: 124px; min-width: 0; }
+    .cabecalho h1 { font-size: 13px; line-height: 1.2; white-space: nowrap; }
     .cabecalho p { display: none; }
     .sessao { flex-shrink: 0; gap: 5px; justify-content: flex-end; font-size: 11px; }
     .botao-sair { font-size: 12px; padding: 6px 9px; }
@@ -520,6 +515,9 @@ button:disabled { opacity: 0.6; cursor: wait; }
 
 /* Empilha os campos de edição em celulares mais estreitos. */
 @media (max-width: 440px) {
+    /* Empilha o perfil e o botão Sair para liberar largura à marca e ao título. */
+    .sessao { flex-direction: column; align-items: center; gap: 2px; }
+    .botao-sair { padding: 3px 9px; }
     /* Em telas pequenas, os seletores expandidos ocupam uma coluna. */
     .filtros-chamados.filtros-expandidos .filtros-opcoes { grid-template-columns: 1fr; }
     .filtros-chamados .botao-editar { justify-self: stretch; }
