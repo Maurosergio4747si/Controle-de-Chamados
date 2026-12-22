@@ -1,6 +1,6 @@
 # Controle de Chamados
 
-**Versão atual: 0.12**
+**Versão atual: 0.13**
 
 Sistema web para registrar, acompanhar e gerenciar chamados de suporte. Os clientes podem informar os problemas encontrados e acompanhar o atendimento, enquanto a equipe de suporte administra as prioridades e a situação de cada chamado.
 
@@ -127,6 +127,10 @@ Para utilizar uma instância independente do sistema:
 O controle de acesso aos chamados é aplicado por meio de políticas de Row Level Security (RLS) no banco de dados. Use apenas a chave pública na configuração do navegador e mantenha as chaves administrativas fora do código e do repositório.
 
 ## Histórico de versões
+
+### Versão 0.13 — 22/12/2026
+
+- Centralização do copyright e da cidade em duas linhas no rodapé.
 
 ### Versão 0.12 — 22/12/2026
 

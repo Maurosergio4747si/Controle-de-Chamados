@@ -456,7 +456,15 @@ button:disabled { opacity: 0.6; cursor: wait; }
 
 /* Rodapé permanece no fim do conteúdo, inclusive em páginas com poucos chamados. */
 .rodape { background: #fff; border-top: 1px solid #dce3ec; padding: 16px 0; color: #5c6b7d; }
-.rodape-conteudo { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 13px; }
+/* Empilha o copyright e a cidade em duas linhas centralizadas. */
+.rodape-conteudo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
+    font-size: 13px;
+}
 
 /* No celular, prioriza a lista e mantém criação e filtros adicionais acessíveis por botões. */
 @media (max-width: 760px) {
