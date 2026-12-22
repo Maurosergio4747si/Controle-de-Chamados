@@ -1,6 +1,6 @@
 # Controle de Chamados
 
-**Versão atual: 0.13**
+**Versão atual: 0.14**
 
 Sistema web para registrar, acompanhar e gerenciar chamados de suporte. Os clientes podem informar os problemas encontrados e acompanhar o atendimento, enquanto a equipe de suporte administra as prioridades e a situação de cada chamado.
 
@@ -80,6 +80,10 @@ Controle-de-Chamados/
 ├── style.css            # Estilos e responsividade
 ├── Logo Two Simple clara oficial.png # Logo original quadrada
 ├── logo-two-simple-header-2026-12-22.png # Logo horizontal usada no cabeçalho
+├── icone-two-simple.png # Arte oficial do ícone
+├── favicon.ico         # Ícone da aba em vários tamanhos
+├── icons/              # Ícones PNG para navegadores e atalhos
+├── manifest.webmanifest # Nome e ícones para os atalhos do site
 ├── script.js            # Lógica do sistema e integração com o Supabase
 ├── supabase-config.js   # URL e chave pública do projeto Supabase
 ├── supabase.sql         # Estrutura do banco e políticas de acesso
@@ -127,6 +131,11 @@ Para utilizar uma instância independente do sistema:
 O controle de acesso aos chamados é aplicado por meio de políticas de Row Level Security (RLS) no banco de dados. Use apenas a chave pública na configuração do navegador e mantenha as chaves administrativas fora do código e do repositório.
 
 ## Histórico de versões
+
+### Versão 0.14 — 22/12/2026
+
+- Título da aba do navegador atualizado para Controle de Chamados — Two Simple.
+- Ícone oficial da Two Simple em tamanhos apropriados para abas, favoritos e atalhos em dispositivos móveis.
 
 ### Versão 0.13 — 22/12/2026
 

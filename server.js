@@ -17,7 +17,14 @@ const arquivos = {
     "/supabase-config.js": ["supabase-config.js", "text/javascript; charset=utf-8"],
     // Permite servir as imagens da Two Simple também na execução pelo servidor local.
     "/Logo%20Two%20Simple%20clara%20oficial.png": ["Logo Two Simple clara oficial.png", "image/png"],
-    "/logo-two-simple-header-2026-12-22.png": ["logo-two-simple-header-2026-12-22.png", "image/png"]
+    "/logo-two-simple-header-2026-12-22.png": ["logo-two-simple-header-2026-12-22.png", "image/png"],
+    // Disponibiliza os ícones da aba e dos atalhos do celular, além das informações do manifesto.
+    "/favicon.ico": ["favicon.ico", "image/x-icon"],
+    "/icons/icone-32.png": ["icons/icone-32.png", "image/png"],
+    "/icons/icone-180.png": ["icons/icone-180.png", "image/png"],
+    "/icons/icone-192.png": ["icons/icone-192.png", "image/png"],
+    "/icons/icone-512.png": ["icons/icone-512.png", "image/png"],
+    "/manifest.webmanifest": ["manifest.webmanifest", "application/manifest+json; charset=utf-8"]
 };
 
 // Consulta os chamados que eram armazenados no arquivo JSON pela API local.
