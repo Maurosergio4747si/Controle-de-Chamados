@@ -413,7 +413,7 @@ button:disabled { opacity: 0.6; cursor: wait; }
 
 /* O formulário de edição fica na tela individual e reaproveita os estilos dos campos. */
 .controle-edicao-detalhes { margin-top: 14px; }
-.edicao-detalhes {
+:is(.edicao-detalhes, .form-cancelamento) {
     display: grid;
     gap: 12px;
     margin-top: 10px;
@@ -423,11 +423,27 @@ button:disabled { opacity: 0.6; cursor: wait; }
     border-radius: 6px;
 }
 
-.edicao-detalhes label { margin: 0; }
-.edicao-detalhes input, .edicao-detalhes textarea { margin-top: 6px; font-weight: 400; }
+:is(.edicao-detalhes, .form-cancelamento) label { margin: 0; }
+:is(.edicao-detalhes, .form-cancelamento) :is(input, textarea) { margin-top: 6px; font-weight: 400; }
 .acoes-edicao-detalhes { display: flex; flex-wrap: wrap; gap: 10px; }
 .acoes-edicao-detalhes button { flex: 1 1 auto; width: auto; }
-.edicao-detalhes .mensagem:not(:empty) { margin-top: 0; }
+:is(.edicao-detalhes, .form-cancelamento) .mensagem:not(:empty) { margin-top: 0; }
+
+/* O cancelamento fica separado das demais ações e usa vermelho para identificar a confirmação. */
+.controle-cancelamento { margin-top: 16px; padding-top: 14px; border-top: 1px solid #dce3ec; }
+.botao-cancelar-chamado { background: #fff1f1; color: #a3292b; border: 1px solid #e7c2c2; }
+.botao-cancelar-chamado:hover { background: #fce0e0; }
+.botao-cancelamento-confirmar { background: #a3292b; color: #fff; border: 1px solid #a3292b; }
+.botao-cancelamento-confirmar:hover { background: #872024; }
+.form-cancelamento { border-color: #e7c2c2; }
+.form-cancelamento .subtitulo { margin-top: 0; }
+.motivo-cancelamento {
+    margin-top: 16px;
+    padding: 14px;
+    background: #fdf0ef;
+    border: 1px solid #e7c2c2;
+    border-radius: 6px;
+}
 
 /* Campos e botão de edição apresentados ao atendente. */
 .edicao-chamado {
@@ -528,7 +544,7 @@ button:disabled { opacity: 0.6; cursor: wait; }
     border-color: var(--borda-escura);
     box-shadow: 0 3px 12px #0002;
 }
-:root[data-tema="escuro"] :is(.chamado, .responsavel-chamado, .edicao-detalhes) {
+:root[data-tema="escuro"] :is(.chamado, .responsavel-chamado, .edicao-detalhes, .form-cancelamento) {
     background: var(--superficie-elevada);
     border-color: var(--borda-escura);
     color: var(--texto-claro);
@@ -539,7 +555,7 @@ button:disabled { opacity: 0.6; cursor: wait; }
     color: var(--texto-secundario);
 }
 :root[data-tema="escuro"] .chamado-cliente { color: var(--azul-claro); }
-:root[data-tema="escuro"] :is(.filtros-chamados, .detalhes-datas, .edicao-chamado, .lista-vazia) {
+:root[data-tema="escuro"] :is(.filtros-chamados, .detalhes-datas, .edicao-chamado, .controle-cancelamento, .lista-vazia) {
     border-color: var(--borda-escura);
 }
 :root[data-tema="escuro"] :is(input, textarea, select, option) {
@@ -586,6 +602,17 @@ button:disabled { opacity: 0.6; cursor: wait; }
 :root[data-tema="escuro"] :is(.prioridade-indefinida, .status-cancelado) { background: #354253; color: #e0e7f1; }
 :root[data-tema="escuro"] :is(.mensagem, .aviso-lista) { color: #a9e9bd; }
 :root[data-tema="escuro"] .erro { color: #ffb4b6; }
+
+/* O formulário e o motivo de cancelamento têm cores próprias também no modo noturno. */
+:root[data-tema="escuro"] :is(.botao-cancelar-chamado, .motivo-cancelamento) {
+    background: #402933;
+    color: #ffb4b6;
+    border-color: #754657;
+}
+:root[data-tema="escuro"] .botao-cancelar-chamado:hover { background: #51313e; }
+:root[data-tema="escuro"] .form-cancelamento { border-color: #754657; }
+:root[data-tema="escuro"] .botao-cancelamento-confirmar { background: #a62f41; color: #fff; border-color: #e597a0; }
+:root[data-tema="escuro"] .botao-cancelamento-confirmar:hover { background: #b8394d; }
 
 /* No celular, prioriza a lista e mantém criação e filtros adicionais acessíveis por botões. */
 @media (max-width: 760px) {

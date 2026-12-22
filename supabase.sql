@@ -73,6 +73,7 @@ commit;
 -- A migração da versão 0.05 adiciona a data de encerramento e seu trigger.
 -- A migração da versão 0.07 adiciona o responsável e as funções de atribuição.
 -- A migração da versão 0.08 permite editar os detalhes de chamados ativos de forma protegida.
+-- A migração da versão 0.17 acrescenta o motivo obrigatório de cancelamento e protege chamados encerrados.
 
 -- Depois de criar sua conta em Authentication > Users, execute separadamente
 -- a instrução abaixo, substituindo o e-mail pelo da sua conta de atendente.

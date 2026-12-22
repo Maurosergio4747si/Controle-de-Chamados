@@ -236,5 +236,21 @@
             <p class="mensagem" role="status"></p>
         </form>
     </template>
+
+    <!-- Formulário de confirmação copiado somente quando o usuário decide cancelar um chamado ativo. -->
+    <template id="modelo-cancelamento">
+        <form class="form-cancelamento" novalidate>
+            <h3>Cancelar chamado</h3>
+            <p class="subtitulo">Informe o motivo. O chamado será movido para Encerrados.</p>
+            <label>Motivo do cancelamento
+                <textarea name="motivo" rows="4" maxlength="3000" required aria-describedby="mensagem-cancelamento"></textarea>
+            </label>
+            <div class="acoes-edicao-detalhes">
+                <button type="submit" class="botao-cancelamento-confirmar">Confirmar cancelamento</button>
+                <button type="button" class="botao-editar" data-acao="desistir">Voltar sem cancelar</button>
+            </div>
+            <p id="mensagem-cancelamento" class="mensagem" role="status"></p>
+        </form>
+    </template>
 </body>
 </html>

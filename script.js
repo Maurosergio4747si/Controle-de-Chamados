@@ -33,6 +33,7 @@ const resumoChamados = document.getElementById("resumo-chamados");
 const botoesContadores = document.querySelectorAll("[data-filtro-contador]");
 const logoTopo = document.getElementById("logo-topo");
 const modeloEdicaoDetalhes = document.getElementById("modelo-edicao-detalhes");
+const modeloCancelamento = document.getElementById("modelo-cancelamento");
 // Elementos da navegação entre a lista e a tela individual.
 const telaChamado = document.getElementById("tela-chamado");
 const detalhesChamado = document.getElementById("detalhes-chamado");
@@ -444,7 +445,7 @@ async function carregarChamados() {
     // Busca em páginas de 500 da mais recente para a mais antiga. A ordem visual é definida depois.
     for (let inicio = 0; ; inicio += tamanhoPagina) {
         const { data, error } = await banco.from("chamados")
-            .select("id, usuario_id, cliente, problema, descricao, prioridade, prioridade_cliente, status, criado_em, encerrado_em, responsavel_id")
+            .select("id, usuario_id, cliente, problema, descricao, prioridade, prioridade_cliente, status, criado_em, encerrado_em, responsavel_id, motivo_cancelamento")
             .order("criado_em", { ascending: false })
             .order("id", { ascending: false })
             .range(inicio, inicio + tamanhoPagina - 1);
@@ -606,6 +607,104 @@ function criarControleEdicaoDetalhes(chamado, edicaoAberta) {
     return controle;
 }
 
+// Fecha apenas o formulário de cancelamento e volta a mostrar o botão de abertura.
+function fecharFormularioCancelamento(formulario) {
+    const controle = formulario.parentElement;
+    if (!controle) return;
+    const botao = controle.querySelector(".botao-cancelar-chamado");
+    formulario.remove();
+    botao.hidden = false;
+    botao.focus({ preventScroll: true });
+}
+
+// Cria a confirmação com motivo obrigatório e grava a alteração em uma única operação no banco.
+function criarFormularioCancelamento(chamado) {
+    const formulario = modeloCancelamento.content.firstElementChild.cloneNode(true);
+    formulario.dataset.chamado = chamado.id;
+    const campoMotivo = formulario.elements.namedItem("motivo");
+    const botaoConfirmar = formulario.querySelector("button[type=submit]");
+    const botaoDesistir = formulario.querySelector("[data-acao=desistir]");
+    const mensagemCancelamento = formulario.querySelector(".mensagem");
+
+    // Desistir descarta o texto sem enviar qualquer operação ao Supabase.
+    botaoDesistir.addEventListener("click", () => fecharFormularioCancelamento(formulario));
+    formulario.addEventListener("submit", async evento => {
+        evento.preventDefault();
+        if (!usuarioAtual || !atendente || botaoConfirmar.disabled) return;
+        const motivo = campoMotivo.value.trim();
+        if (!motivo || motivo.length > 3000) {
+            mensagemCancelamento.textContent = "Informe o motivo do cancelamento, com até 3000 caracteres.";
+            mensagemCancelamento.classList.add("erro");
+            campoMotivo.setAttribute("aria-invalid", "true");
+            campoMotivo.focus();
+            return;
+        }
+
+        const usuario = usuarioAtual;
+        const controles = [campoMotivo, botaoConfirmar, botaoDesistir];
+        for (const controle of controles) controle.disabled = true;
+        campoMotivo.removeAttribute("aria-invalid");
+        mensagemCancelamento.textContent = "Cancelando chamado...";
+        mensagemCancelamento.classList.remove("erro");
+
+        try {
+            // A função do banco confirma a permissão, o status ativo e o motivo; a data vem do servidor.
+            const { data, error } = await banco.rpc("cancelar_chamado", {
+                p_chamado_id: chamado.id,
+                p_motivo: motivo
+            });
+            if (error) throw error;
+            const cancelado = data?.[0];
+            if (!cancelado) throw new Error("Chamado não encontrado.");
+            if (usuarioAtual !== usuario) return;
+
+            // Atualiza imediatamente os cartões, contadores e detalhes com a resposta confirmada pelo banco.
+            renderizarListaChamados(chamadosCarregados.map(item =>
+                item.id === chamado.id ? { ...item, ...cancelado } : item));
+            const listaAtualizada = await exibirChamados();
+            if (usuarioAtual !== usuario) return;
+            informarChamado(chamado.id, listaAtualizada === false
+                ? "Chamado cancelado. Não foi possível consultar outras atualizações."
+                : "Chamado cancelado com sucesso!", listaAtualizada === false);
+        } catch (erro) {
+            if (usuarioAtual !== usuario) return;
+            if (erro.code === "P0001") {
+                // Outro usuário pode ter encerrado o chamado enquanto o formulário estava aberto.
+                await exibirChamados();
+                if (usuarioAtual !== usuario) return;
+                informarChamado(chamado.id, "O chamado já foi encerrado ou não está disponível para cancelamento.", true);
+            } else {
+                mensagemCancelamento.textContent = erro.code === "22023"
+                    ? erro.message : "Não foi possível cancelar o chamado. Tente novamente.";
+                mensagemCancelamento.classList.add("erro");
+            }
+        } finally {
+            for (const controle of controles) controle.disabled = false;
+        }
+    });
+    return formulario;
+}
+
+// Reaproveita um cancelamento em edição durante a atualização automática dos chamados.
+function criarControleCancelamento(chamado, formularioAberto) {
+    const controle = criarElemento("div", "controle-cancelamento", "");
+    const botao = criarElemento("button", "botao-cancelar-chamado", "Cancelar chamado");
+    botao.type = "button";
+    controle.append(botao);
+    if (formularioAberto) {
+        botao.hidden = true;
+        controle.append(formularioAberto);
+    }
+
+    botao.addEventListener("click", () => {
+        const formulario = criarFormularioCancelamento(chamado);
+        botao.hidden = true;
+        controle.append(formulario);
+        formulario.elements.namedItem("motivo").focus();
+    });
+    return controle;
+}
+
 // Resolve o nome exibido tanto no cartão resumido quanto na tela individual.
 function obterNomeResponsavel(chamado) {
     const pessoa = atendentesDisponiveis.find(item => item.id === chamado.responsavel_id);
@@ -710,7 +809,9 @@ function criarEdicaoChamado(chamado, prioridadeAtual, statusAtual) {
 
     const rotuloStatus = criarElemento("label", "", "Status");
     const campoStatus = document.createElement("select");
-    adicionarOpcoes(campoStatus, statusChamados);
+    // Cancelado é registrado exclusivamente pelo formulário que exige o motivo.
+    const statusEditaveis = Object.fromEntries(Object.entries(statusChamados).filter(([status]) => status !== "cancelado"));
+    adicionarOpcoes(campoStatus, statusEditaveis);
     campoStatus.value = statusAtual;
     rotuloStatus.append(campoStatus);
 
@@ -807,6 +908,7 @@ function renderizarDetalhesChamado() {
     const chamado = chamadosCarregados.find(item => item.id === chamadoSelecionado);
     const edicaoStatus = detalhesChamado.querySelector("form[data-alterado]");
     const edicaoAberta = detalhesChamado.querySelector("form.edicao-detalhes");
+    const cancelamentoAberto = detalhesChamado.querySelector("form.form-cancelamento");
     detalhesChamado.replaceChildren();
 
     if (!chamado) {
@@ -854,6 +956,16 @@ function renderizarDetalhesChamado() {
         detalhesChamado.append(criarElemento("p", "prioridade-cliente", "Prioridade informada pelo cliente: " + prioridades[chamado.prioridade_cliente]));
     }
 
+    // Chamados cancelados mostram o motivo gravado com quebras de linha. Registros antigos podem não ter motivo.
+    if (statusAtual === "cancelado") {
+        const motivo = criarElemento("div", "motivo-cancelamento", "");
+        motivo.append(
+            criarElemento("h3", "", "Motivo do cancelamento"),
+            criarElemento("p", "chamado-descricao", chamado.motivo_cancelamento || "Motivo não registrado para este chamado antigo.")
+        );
+        detalhesChamado.append(motivo);
+    }
+
     // O responsável continua visível nos dois grupos; as ações ficam restritas aos ativos.
     detalhesChamado.append(criarControleResponsavel(chamado, podeGerenciar));
     // Finalizado e Cancelado exibem todos os dados acima sem montar formulários de edição.
@@ -869,6 +981,50 @@ function renderizarDetalhesChamado() {
             ? edicaoStatus : criarEdicaoChamado(chamado, prioridadeAtual, statusAtual);
         edicao.dataset.chamado = chamado.id;
         detalhesChamado.append(edicao);
+        detalhesChamado.append(criarControleCancelamento(chamado,
+            cancelamentoAberto?.dataset.chamado === chamado.id ? cancelamentoAberto : null));
+    }
+}
+
+// Reconstrói a lista a partir dos registros carregados ou de uma alteração confirmada pelo banco.
+function renderizarListaChamados(chamados) {
+    // Ordena os registros já carregados no navegador antes de montar os cartões.
+    chamados.sort(compararChamados);
+    chamadosCarregados = chamados;
+    const focoAnterior = lista.contains(document.activeElement) ? document.activeElement.dataset.chamado : null;
+    lista.replaceChildren();
+    clientes.replaceChildren();
+    avisoLista.textContent = "";
+    avisoLista.classList.remove("erro");
+
+    // A lista contém apenas os cartões resumidos, em sua ordem original de atendimento.
+    for (const chamado of chamados) {
+        lista.append(criarCartaoResumo(chamado));
+    }
+
+    // Remove nomes duplicados e organiza as sugestões de clientes em ordem alfabética.
+    const nomes = [...new Set(chamados.map(chamado => chamado.cliente))];
+    for (const nome of nomes.sort((a, b) => a.localeCompare(b, "pt-BR"))) {
+        const opcao = document.createElement("option");
+        opcao.value = nome;
+        clientes.append(opcao);
+    }
+
+    // Atualiza as opções, os totais e os resultados após carregar dados novos.
+    filtrosChamados.disabled = false;
+    abaAtivos.disabled = false;
+    abaEncerrados.disabled = false;
+    atualizarFiltroClientes();
+    atualizarFiltroResponsaveis();
+    atualizarContadores();
+    aplicarFiltros();
+    if (chamadoSelecionado) {
+        avisoDetalhe.textContent = "";
+        avisoDetalhe.classList.remove("erro");
+        renderizarDetalhesChamado();
+    } else if (focoAnterior) {
+        const cartaoFocado = [...lista.querySelectorAll(".chamado")].find(item => item.dataset.chamado === focoAnterior && !item.hidden);
+        cartaoFocado?.focus({ preventScroll: true });
     }
 }
 
@@ -883,44 +1039,7 @@ async function exibirChamados() {
         const [chamados, equipe] = await Promise.all([carregarChamados(), carregarAtendentes()]);
         if (consulta !== versaoConsulta || usuario !== usuarioAtual) return;
         atendentesDisponiveis = equipe;
-        // Ordena os registros já carregados no navegador antes de montar os cartões.
-        chamados.sort(compararChamados);
-        chamadosCarregados = chamados;
-        const focoAnterior = lista.contains(document.activeElement) ? document.activeElement.dataset.chamado : null;
-        lista.replaceChildren();
-        clientes.replaceChildren();
-        avisoLista.textContent = "";
-        avisoLista.classList.remove("erro");
-
-        // A lista contém apenas os cartões resumidos, em sua ordem original de atendimento.
-        for (const chamado of chamados) {
-            lista.append(criarCartaoResumo(chamado));
-        }
-
-        // Remove nomes duplicados e organiza as sugestões de clientes em ordem alfabética.
-        const nomes = [...new Set(chamados.map(chamado => chamado.cliente))];
-        for (const nome of nomes.sort((a, b) => a.localeCompare(b, "pt-BR"))) {
-            const opcao = document.createElement("option");
-            opcao.value = nome;
-            clientes.append(opcao);
-        }
-
-        // Atualiza as opções, os totais e os resultados após carregar dados novos.
-        filtrosChamados.disabled = false;
-        abaAtivos.disabled = false;
-        abaEncerrados.disabled = false;
-        atualizarFiltroClientes();
-        atualizarFiltroResponsaveis();
-        atualizarContadores();
-        aplicarFiltros();
-        if (chamadoSelecionado) {
-            avisoDetalhe.textContent = "";
-            avisoDetalhe.classList.remove("erro");
-            renderizarDetalhesChamado();
-        } else if (focoAnterior) {
-            const cartaoFocado = [...lista.querySelectorAll(".chamado")].find(item => item.dataset.chamado === focoAnterior && !item.hidden);
-            cartaoFocado?.focus({ preventScroll: true });
-        }
+        renderizarListaChamados(chamados);
         return true;
     } catch {
         if (consulta !== versaoConsulta || usuario !== usuarioAtual) return;
@@ -1097,6 +1216,10 @@ botaoImportar.addEventListener("click", async () => {
             prioridade: prioridades[chamado.prioridade] ? chamado.prioridade : null,
             prioridade_cliente: prioridades[chamado.prioridadeCliente] ? chamado.prioridadeCliente : null,
             status: statusChamados[chamado.status] ? chamado.status : "aberto",
+            // Importações de registros históricos preservam o estado cancelado, identificando motivos desconhecidos.
+            motivo_cancelamento: chamado.status === "cancelado"
+                ? String(chamado.motivoCancelamento || "").trim().slice(0, 3000) || "Motivo não registrado no sistema anterior."
+                : null,
             criado_em: chamado.criadoEm
         }));
         // Ignora chamados já importados, preservando as alterações feitas no banco.

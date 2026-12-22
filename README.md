@@ -1,6 +1,6 @@
 # Controle de Chamados
 
-**Versão atual: 0.16**
+**Versão atual: 0.17**
 
 Sistema web para registrar, acompanhar e gerenciar chamados de suporte. Os clientes podem informar os problemas encontrados e acompanhar o atendimento, enquanto a equipe de suporte administra as prioridades e a situação de cada chamado.
 
@@ -28,6 +28,7 @@ O armazenamento é compartilhado pela internet por meio do Supabase, permitindo 
 - Cabeçalho fixo compacto com logo original da Two Simple, contadores e atalho para voltar ao topo.
 - Temas claro e escuro com as respectivas logos oficiais, alternância pelo cabeçalho e preferência de aparência salva no navegador.
 - Tela individual dos chamados encerrados em modo de consulta, com todos os dados e a data de encerramento.
+- Cancelamento de chamados ativos pelo atendente, com motivo obrigatório, data de encerramento e preservação do histórico.
 - Importação de chamados de versões anteriores armazenados no navegador.
 - Interface responsiva para computadores e dispositivos móveis, com acesso direto à lista e controles de filtros recolhíveis no celular.
 
@@ -56,6 +57,7 @@ O armazenamento é compartilhado pela internet por meio do Supabase, permitindo 
 | Consultar os próprios chamados | Sim | Sim |
 | Consultar todos os chamados | — | Sim |
 | Alterar prioridade e status de chamados ativos | — | Sim |
+| Cancelar chamados ativos com motivo | — | Sim |
 | Editar detalhes de chamados ativos | Próprios chamados | Sim |
 | Assumir chamados ativos sem responsável | — | Sim |
 | Transferir ou liberar responsáveis de chamados ativos | — | Gerente de atribuição |
@@ -134,6 +136,14 @@ Para utilizar uma instância independente do sistema:
 O controle de acesso aos chamados é aplicado por meio de políticas de Row Level Security (RLS) no banco de dados. Use apenas a chave pública na configuração do navegador e mantenha as chaves administrativas fora do código e do repositório.
 
 ## Histórico de versões
+
+### Versão 0.17 — 22/12/2026
+
+- Botão Cancelar chamado na tela individual dos chamados ativos, com confirmação e motivo obrigatório.
+- Validação do motivo na interface e no banco de dados, removendo a opção Cancelado do seletor de alteração de status.
+- Registro conjunto do status, motivo e data de encerramento, com exibição do motivo na tela de consulta.
+- Proteção contra alterações concorrentes em chamados encerrados, preservando os registros e os cancelamentos históricos.
+- Formulário e motivo de cancelamento adaptados aos temas claro e escuro.
 
 ### Versão 0.16 — 22/12/2026
 
