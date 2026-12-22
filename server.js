@@ -14,7 +14,9 @@ const arquivos = {
     "/index.html": ["index.html", "text/html; charset=utf-8"],
     "/style.css": ["style.css", "text/css; charset=utf-8"],
     "/script.js": ["script.js", "text/javascript; charset=utf-8"],
-    "/supabase-config.js": ["supabase-config.js", "text/javascript; charset=utf-8"]
+    "/supabase-config.js": ["supabase-config.js", "text/javascript; charset=utf-8"],
+    // Permite servir a logo original também na execução pelo servidor local.
+    "/Logo%20Two%20Simple%20clara%20oficial.png": ["Logo Two Simple clara oficial.png", "image/png"]
 };
 
 // Consulta os chamados que eram armazenados no arquivo JSON pela API local.

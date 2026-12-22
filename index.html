@@ -15,14 +15,43 @@
     <!-- Cabeçalho com a identificação do sistema e os controles da sessão autenticada. -->
     <header class="cabecalho">
         <div class="container cabecalho-conteudo">
-            <div>
-                <h1>Controle de Chamados</h1>
-                <p>Registre e acompanhe os chamados dos seus clientes.</p>
+            <div class="marca-cabecalho">
+                <!-- Usa o arquivo original da Two Simple e permite retornar ao início da página. -->
+                <button type="button" id="logo-topo" class="logo-topo" aria-label="Two Simple — voltar ao topo">
+                    <img src="Logo%20Two%20Simple%20clara%20oficial.png" alt="Two Simple">
+                </button>
+                <div>
+                    <h1>Controle de Chamados</h1>
+                    <p>Registre e acompanhe os chamados dos seus clientes.</p>
+                </div>
             </div>
             <div id="sessao" class="sessao" hidden>
                 <span id="perfil"></span>
                 <button type="button" id="sair" class="botao-sair">Sair</button>
             </div>
+        </div>
+        <!-- Os números representam todos os chamados autorizados e cada botão aplica um filtro. -->
+        <div id="resumo-chamados" class="container resumo-chamados" role="group" aria-label="Filtros por contador de chamados" hidden>
+            <button type="button" class="indicador-resumo" data-filtro-contador="aberto" aria-pressed="false" disabled>
+                <span class="indicador-rotulo">Abertos</span>
+                <strong class="indicador-valor" data-contador="aberto">—</strong>
+            </button>
+            <button type="button" class="indicador-resumo" data-filtro-contador="em-andamento" aria-pressed="false" disabled>
+                <span class="indicador-rotulo">Em andamento</span>
+                <strong class="indicador-valor" data-contador="em-andamento">—</strong>
+            </button>
+            <button type="button" class="indicador-resumo" data-filtro-contador="aguardando-cliente" aria-pressed="false" disabled>
+                <span class="indicador-rotulo">Aguardando cliente</span>
+                <strong class="indicador-valor" data-contador="aguardando-cliente">—</strong>
+            </button>
+            <button type="button" class="indicador-resumo indicador-urgentes" data-filtro-contador="urgentes" aria-pressed="false" disabled>
+                <span class="indicador-rotulo">Urgentes ativos</span>
+                <strong class="indicador-valor" data-contador="urgentes">—</strong>
+            </button>
+            <button type="button" class="indicador-resumo" data-filtro-contador="encerrados" aria-pressed="false" disabled>
+                <span class="indicador-rotulo">Encerrados</span>
+                <strong class="indicador-valor" data-contador="encerrados">—</strong>
+            </button>
         </div>
     </header>
 
@@ -49,29 +78,6 @@
         </section>
         <!-- O painel é exibido pelo JavaScript após a autenticação. -->
         <div id="painel" class="container painel" hidden>
-        <!-- Resumo calculado com todos os chamados disponíveis para a conta autenticada. -->
-        <dl class="resumo-chamados" aria-label="Resumo dos chamados">
-            <div class="indicador-resumo">
-                <dt>Abertos</dt>
-                <dd data-contador="aberto">—</dd>
-            </div>
-            <div class="indicador-resumo">
-                <dt>Em andamento</dt>
-                <dd data-contador="em-andamento">—</dd>
-            </div>
-            <div class="indicador-resumo">
-                <dt>Aguardando cliente</dt>
-                <dd data-contador="aguardando-cliente">—</dd>
-            </div>
-            <div class="indicador-resumo indicador-urgentes">
-                <dt>Urgentes ativos</dt>
-                <dd data-contador="urgentes">—</dd>
-            </div>
-            <div class="indicador-resumo">
-                <dt>Encerrados</dt>
-                <dd data-contador="encerrados">—</dd>
-            </div>
-        </dl>
         <!-- Formulário utilizado pelo cliente ou atendente para abrir um chamado. -->
         <section id="area-novo-chamado" class="cartao area-novo-chamado" aria-labelledby="titulo-formulario">
             <!-- No celular, o formulário de abertura pode ser exibido separadamente da lista. -->
@@ -170,6 +176,8 @@
             </fieldset>
             <p id="aviso-lista" class="aviso-lista" role="status"></p>
             <div id="lista-chamados" class="lista-chamados"></div>
+            <!-- Aumenta a quantidade de resultados exibidos sem consultar novamente o banco. -->
+            <button type="button" id="exibir-mais" class="botao-editar botao-exibir-mais" hidden>Exibir mais</button>
             <!-- Mensagem exibida quando a lista carregada não possui resultados visíveis. -->
             <p id="sem-resultados" class="lista-vazia" role="status" hidden></p>
         </section>
@@ -184,6 +192,14 @@
             <div id="detalhes-chamado" class="cartao detalhes-chamado"></div>
         </section>
     </main>
+
+    <!-- Rodapé no final do conteúdo de cada tela. -->
+    <footer class="rodape">
+        <div class="container rodape-conteudo">
+            <p>© 2026 Two Simple — Soluções em tecnologia</p>
+            <p>Araras-SP</p>
+        </div>
+    </footer>
 
     <!-- Modelo reutilizado para editar os detalhes na tela individual de um chamado ativo. -->
     <template id="modelo-edicao-detalhes">

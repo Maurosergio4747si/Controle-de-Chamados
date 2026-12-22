@@ -24,10 +24,14 @@ const filtroCliente = document.getElementById("filtro-cliente");
 const filtroResponsavel = document.getElementById("filtro-responsavel");
 const botaoLimparFiltros = document.getElementById("limpar-filtros");
 const semResultados = document.getElementById("sem-resultados");
+const botaoExibirMais = document.getElementById("exibir-mais");
 // As duas abas e todos os indicadores usam os dados da mesma lista de cartões.
 const abaAtivos = document.getElementById("aba-ativos");
 const abaEncerrados = document.getElementById("aba-encerrados");
 const indicadoresResumo = document.querySelectorAll("[data-contador]");
+const resumoChamados = document.getElementById("resumo-chamados");
+const botoesContadores = document.querySelectorAll("[data-filtro-contador]");
+const logoTopo = document.getElementById("logo-topo");
 const modeloEdicaoDetalhes = document.getElementById("modelo-edicao-detalhes");
 // Elementos da navegação entre a lista e a tela individual.
 const telaChamado = document.getElementById("tela-chamado");
@@ -52,6 +56,11 @@ let atendentesDisponiveis = [];
 let chamadosCarregados = [];
 let chamadoSelecionado = null;
 let posicaoLista = 0;
+// Mostra os resultados em grupos de 10, mantendo todos os cartões carregados para os filtros.
+const tamanhoLote = 10;
+let limiteExibicao = tamanhoLote;
+// O contador selecionado funciona como um critério adicional aos filtros da lista.
+let contadorAtivo = null;
 
 // Valores armazenados no banco e respectivos textos apresentados ao usuário.
 const prioridades = {
@@ -121,6 +130,41 @@ function atualizarContadores() {
     for (const indicador of indicadoresResumo) {
         indicador.textContent = filtrosChamados.disabled ? "—" : totais[indicador.dataset.contador];
     }
+    atualizarDestaqueContadores();
+}
+
+// Sincroniza o destaque visual e o estado acessível de cada contador clicável.
+function atualizarDestaqueContadores() {
+    for (const botao of botoesContadores) {
+        botao.disabled = filtrosChamados.disabled;
+        botao.setAttribute("aria-pressed", botao.dataset.filtroContador === contadorAtivo);
+    }
+}
+
+// Verifica o grupo, status ou prioridade representado pelo contador selecionado.
+function correspondeAoContador(cartao) {
+    if (!contadorAtivo) return true;
+    if (contadorAtivo === "urgentes") return cartao.dataset.grupo === "ativos" && cartao.dataset.prioridade === "urgente";
+    if (contadorAtivo === "encerrados") return cartao.dataset.grupo === "encerrados";
+    return cartao.dataset.status === contadorAtivo;
+}
+
+// Um segundo clique remove o critério do contador, preservando os outros filtros.
+function selecionarFiltroContador(contador) {
+    if (contadorAtivo === contador) {
+        contadorAtivo = null;
+    } else {
+        // Os contadores de atendimento pertencem a Ativos; Encerrados abre sua própria aba.
+        selecionarAba(contador === "encerrados" ? "encerrados" : "ativos");
+        contadorAtivo = contador;
+    }
+
+    // Os contadores permanecem no topo também na tela individual e no cadastro móvel.
+    if (chamadoSelecionado) voltarTelaChamados(false);
+    painel.classList.remove("novo-chamado-aberto");
+    atualizarDestaqueContadores();
+    reiniciarExibicao();
+    window.scrollTo(0, 0);
 }
 
 // Gera as opções de cliente a partir dos cartões da aba atual, sem repetir nomes.
@@ -181,6 +225,8 @@ function atualizarFiltroResponsaveis(redefinir = false) {
 function selecionarAba(aba) {
     if (abaAtual === aba) return;
     abaAtual = aba;
+    contadorAtivo = null;
+    atualizarDestaqueContadores();
     abaAtivos.setAttribute("aria-pressed", aba === "ativos");
     abaEncerrados.setAttribute("aria-pressed", aba === "encerrados");
 
@@ -198,7 +244,7 @@ function selecionarAba(aba) {
     filtroStatus.value = "";
     atualizarFiltroClientes(true);
     filtroResponsavel.value = "";
-    aplicarFiltros();
+    reiniciarExibicao();
 }
 
 // Padroniza os textos da busca para ignorar maiúsculas, minúsculas e acentos.
@@ -221,6 +267,7 @@ function aplicarFiltros() {
     botaoFiltrosMobile.textContent = filtrosAtivos ? `Filtros (${filtrosAtivos})` : "Filtros";
     const cartoes = lista.querySelectorAll(".chamado");
     let total = 0;
+    let encontrados = 0;
     let visiveis = 0;
 
     for (const cartao of cartoes) {
@@ -240,14 +287,18 @@ function aplicarFiltros() {
 
         // O cartão precisa pertencer à aba atual e atender a todos os filtros selecionados.
         const corresponde = pertenceAba && correspondeBusca && correspondeStatus
-            && correspondePrioridade && correspondeCliente && correspondeResponsavel;
-        cartao.hidden = !corresponde;
-        if (corresponde) visiveis++;
+            && correspondePrioridade && correspondeCliente && correspondeResponsavel && correspondeAoContador(cartao);
+        // Conta todos os resultados, mas exibe apenas os que estão dentro do limite atual.
+        if (corresponde) encontrados++;
+        const mostrar = corresponde && encontrados <= limiteExibicao;
+        cartao.hidden = !mostrar;
+        if (mostrar) visiveis++;
     }
 
-    // Informa quantos chamados estão visíveis e mostra uma mensagem quando não houver resultados.
-    if (termo || status || prioridade || cliente || responsavel) {
-        quantidade.textContent = `Exibindo ${visiveis} de ${total} ${total === 1 ? "chamado" : "chamados"}`;
+    // Exibe o total encontrado e permite carregar o próximo grupo quando ainda houver resultados.
+    botaoExibirMais.hidden = visiveis >= encontrados;
+    if (termo || status || prioridade || cliente || responsavel || contadorAtivo || visiveis < encontrados) {
+        quantidade.textContent = `Exibindo ${visiveis} de ${encontrados} ${encontrados === 1 ? "chamado" : "chamados"}`;
     } else {
         quantidade.textContent = total === 1 ? "1 chamado nesta aba" : `${total} chamados nesta aba`;
     }
@@ -259,23 +310,41 @@ function aplicarFiltros() {
         : "Nenhum chamado encontrado. Tente alterar ou limpar os filtros.";
 }
 
-// Restaura a busca vazia e a opção Todos nos quatro seletores.
+// Uma nova pesquisa ou filtro começa sempre pelos primeiros 10 resultados.
+function reiniciarExibicao() {
+    limiteExibicao = tamanhoLote;
+    aplicarFiltros();
+}
+
+// Restaura a busca, os quatro seletores e o filtro adicional dos contadores.
 function limparFiltros() {
     buscaChamados.value = "";
     filtroStatus.value = "";
     filtroPrioridade.value = "";
     filtroCliente.value = "";
     filtroResponsavel.value = "";
-    aplicarFiltros();
+    contadorAtivo = null;
+    atualizarDestaqueContadores();
+    reiniciarExibicao();
 }
 
 // O evento input reage à digitação e change reage à troca de uma opção.
-buscaChamados.addEventListener("input", aplicarFiltros);
-filtroStatus.addEventListener("change", aplicarFiltros);
-filtroPrioridade.addEventListener("change", aplicarFiltros);
-filtroCliente.addEventListener("change", aplicarFiltros);
-filtroResponsavel.addEventListener("change", aplicarFiltros);
+buscaChamados.addEventListener("input", reiniciarExibicao);
+filtroStatus.addEventListener("change", reiniciarExibicao);
+filtroPrioridade.addEventListener("change", reiniciarExibicao);
+filtroCliente.addEventListener("change", reiniciarExibicao);
+filtroResponsavel.addEventListener("change", reiniciarExibicao);
 botaoLimparFiltros.addEventListener("click", limparFiltros);
+// Aumenta o limite atual sem mudar a ordenação ou os critérios selecionados.
+botaoExibirMais.addEventListener("click", () => {
+    limiteExibicao += tamanhoLote;
+    aplicarFiltros();
+});
+for (const botao of botoesContadores) {
+    botao.addEventListener("click", () => selecionarFiltroContador(botao.dataset.filtroContador));
+}
+// Clicar na logo volta ao início da tela atual, sem alterar a navegação ou os filtros.
+logoTopo.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 // Trocar de aba só filtra os cartões existentes, sem fazer uma nova consulta.
 abaAtivos.addEventListener("click", () => selecionarAba("ativos"));
 abaEncerrados.addEventListener("click", () => selecionarAba("encerrados"));
@@ -322,13 +391,14 @@ function abrirTelaChamado(id) {
 }
 
 // Volta à lista sem reiniciar a aba, a busca ou os filtros.
-function voltarTelaChamados() {
+function voltarTelaChamados(restaurarPosicao = true) {
     const id = chamadoSelecionado;
     chamadoSelecionado = null;
     detalhesChamado.replaceChildren();
     avisoDetalhe.textContent = "";
     telaChamado.hidden = true;
     painel.hidden = !usuarioAtual;
+    if (!restaurarPosicao) return;
 
     // Restaura a posição e o foco do cartão, se ele ainda estiver visível pelos filtros.
     const cartao = [...lista.querySelectorAll(".chamado")].find(item => item.dataset.chamado === id && !item.hidden);
@@ -336,7 +406,7 @@ function voltarTelaChamados() {
     (cartao || (abaAtual === "ativos" ? abaAtivos : abaEncerrados)).focus({ preventScroll: true });
 }
 
-botaoVoltarChamados.addEventListener("click", voltarTelaChamados);
+botaoVoltarChamados.addEventListener("click", () => voltarTelaChamados());
 
 // Agrupa por status e ordena os ativos por prioridade e os encerrados pela data de encerramento.
 function compararChamados(a, b) {
@@ -939,6 +1009,7 @@ function mostrarSessao(usuario) {
     atualizarFiltroClientes(true);
     limparFiltros();
     semResultados.hidden = true;
+    botaoExibirMais.hidden = true;
     atualizarContadores();
     formulario.reset();
     mensagem.textContent = "";
@@ -946,6 +1017,7 @@ function mostrarSessao(usuario) {
     quantidade.textContent = "Carregando chamados...";
     painel.hidden = !usuarioAtual;
     sessao.hidden = !usuarioAtual;
+    resumoChamados.hidden = !usuarioAtual;
     acesso.hidden = Boolean(usuarioAtual);
     perfil.textContent = atendente ? "Atendente" : "Cliente";
     document.getElementById("titulo-lista").textContent = atendente ? "Chamados registrados" : "Meus chamados";

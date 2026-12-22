@@ -1,6 +1,6 @@
 # Controle de Chamados
 
-**Versão atual: 0.09**
+**Versão atual: 0.10**
 
 Sistema web para registrar, acompanhar e gerenciar chamados de suporte. Os clientes podem informar os problemas encontrados e acompanhar o atendimento, enquanto a equipe de suporte administra as prioridades e a situação de cada chamado.
 
@@ -23,6 +23,9 @@ O armazenamento é compartilhado pela internet por meio do Supabase, permitindo 
 - Identificação do atendente responsável, fila de chamados sem responsável e ações de assumir, transferir ou liberar chamados conforme as permissões da conta.
 - Edição de cliente, problema e descrição dos chamados ativos pelo criador ou pelos atendentes, com validação e proteção contra alterações concorrentes.
 - Cartões resumidos e tela individual com descrição completa, datas e ações de atendimento, preservando os filtros ao voltar para a lista.
+- Exibição progressiva da lista em grupos de 10 chamados, com botão Exibir mais.
+- Contadores clicáveis que filtram os chamados por status ou urgência, integrados aos demais critérios.
+- Cabeçalho fixo com a logo original da Two Simple, contadores e atalho para voltar ao topo.
 - Importação de chamados de versões anteriores armazenados no navegador.
 - Interface responsiva para computadores e dispositivos móveis, com acesso direto à lista e controles de filtros recolhíveis no celular.
 
@@ -74,6 +77,7 @@ O armazenamento é compartilhado pela internet por meio do Supabase, permitindo 
 Controle-de-Chamados/
 ├── index.html           # Tela de login e gerenciamento de chamados
 ├── style.css            # Estilos e responsividade
+├── Logo Two Simple clara oficial.png # Logo original da Two Simple
 ├── script.js            # Lógica do sistema e integração com o Supabase
 ├── supabase-config.js   # URL e chave pública do projeto Supabase
 ├── supabase.sql         # Estrutura do banco e políticas de acesso
@@ -121,6 +125,14 @@ Para utilizar uma instância independente do sistema:
 O controle de acesso aos chamados é aplicado por meio de políticas de Row Level Security (RLS) no banco de dados. Use apenas a chave pública na configuração do navegador e mantenha as chaves administrativas fora do código e do repositório.
 
 ## Histórico de versões
+
+### Versão 0.10 — 22/12/2026
+
+- Exibição inicial de 10 chamados e carregamento visual progressivo em grupos de 10, considerando a ordenação e os filtros atuais.
+- Contadores clicáveis de abertos, em andamento, aguardando cliente, urgentes ativos e encerrados, com destaque e desativação por segundo clique.
+- Cabeçalho fixo durante a rolagem com a logo original da Two Simple, atalho para o topo e contadores.
+- Rodapé com a identificação Two Simple e Araras-SP.
+- Ajustes responsivos para manter o cabeçalho compacto e a lista acessível em celulares.
 
 ### Versão 0.09 — 22/12/2026
 
