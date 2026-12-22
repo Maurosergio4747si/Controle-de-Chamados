@@ -1,6 +1,6 @@
 # Controle de Chamados
 
-**Versão atual: 0.10**
+**Versão atual: 0.11**
 
 Sistema web para registrar, acompanhar e gerenciar chamados de suporte. Os clientes podem informar os problemas encontrados e acompanhar o atendimento, enquanto a equipe de suporte administra as prioridades e a situação de cada chamado.
 
@@ -11,7 +11,7 @@ O armazenamento é compartilhado pela internet por meio do Supabase, permitindo 
 - Cadastro de chamados com cliente, problema, descrição, prioridade e data de abertura.
 - Identificação automática de novos chamados com o status **Aberto**.
 - Indicadores coloridos de prioridade e status.
-- Alteração da prioridade e do status pelo atendente, com preservação da prioridade originalmente informada pelo cliente.
+- Alteração da prioridade e do status dos chamados ativos pelo atendente, com preservação da prioridade originalmente informada pelo cliente.
 - Autenticação com usuário ou e-mail e senha.
 - Controle de acesso por perfil, aplicado no banco de dados.
 - Consulta e atualização automática dos chamados, com opção de atualização manual.
@@ -20,12 +20,13 @@ O armazenamento é compartilhado pela internet por meio do Supabase, permitindo 
 - Contadores de abertos, em andamento, aguardando cliente, urgentes ativos e encerrados.
 - Ordenação dos ativos por prioridade e data de abertura (os mais antigos primeiro), e dos encerrados por data de encerramento (os mais recentes primeiro).
 - Registro automático da data de encerramento no banco e remoção dessa data ao reabrir o chamado.
-- Identificação do atendente responsável, fila de chamados sem responsável e ações de assumir, transferir ou liberar chamados conforme as permissões da conta.
+- Identificação do atendente responsável, fila de chamados sem responsável e ações de assumir, transferir ou liberar chamados ativos conforme as permissões da conta.
 - Edição de cliente, problema e descrição dos chamados ativos pelo criador ou pelos atendentes, com validação e proteção contra alterações concorrentes.
 - Cartões resumidos e tela individual com descrição completa, datas e ações de atendimento, preservando os filtros ao voltar para a lista.
 - Exibição progressiva da lista em grupos de 10 chamados, com botão Exibir mais.
 - Contadores clicáveis que filtram os chamados por status ou urgência, integrados aos demais critérios.
-- Cabeçalho fixo com a logo original da Two Simple, contadores e atalho para voltar ao topo.
+- Cabeçalho fixo compacto com fundo azul-claro, logo original da Two Simple, contadores e atalho para voltar ao topo.
+- Tela individual dos chamados encerrados em modo de consulta, com todos os dados e a data de encerramento.
 - Importação de chamados de versões anteriores armazenados no navegador.
 - Interface responsiva para computadores e dispositivos móveis, com acesso direto à lista e controles de filtros recolhíveis no celular.
 
@@ -53,10 +54,10 @@ O armazenamento é compartilhado pela internet por meio do Supabase, permitindo 
 | Abrir chamados | Sim | Sim |
 | Consultar os próprios chamados | Sim | Sim |
 | Consultar todos os chamados | — | Sim |
-| Alterar prioridade e status | — | Sim |
+| Alterar prioridade e status de chamados ativos | — | Sim |
 | Editar detalhes de chamados ativos | Próprios chamados | Sim |
-| Assumir chamados sem responsável | — | Sim |
-| Transferir ou liberar responsáveis | — | Gerente de atribuição |
+| Assumir chamados ativos sem responsável | — | Sim |
+| Transferir ou liberar responsáveis de chamados ativos | — | Gerente de atribuição |
 | Importar chamados antigos do navegador | — | Sim |
 
 ## Tecnologias utilizadas
@@ -125,6 +126,13 @@ Para utilizar uma instância independente do sistema:
 O controle de acesso aos chamados é aplicado por meio de políticas de Row Level Security (RLS) no banco de dados. Use apenas a chave pública na configuração do navegador e mantenha as chaves administrativas fora do código e do repositório.
 
 ## Histórico de versões
+
+### Versão 0.11 — 22/12/2026
+
+- Cabeçalho fixo com fundo azul-claro, borda inferior e sombra leve.
+- Logo original enquadrada proporcionalmente, com integração visual do fundo da imagem ao cabeçalho.
+- Redução da altura do cabeçalho e contadores em uma fileira compacta no celular.
+- Tela de chamados finalizados e cancelados somente para consulta, com responsável e data de encerramento visíveis e ações de atendimento ocultas.
 
 ### Versão 0.10 — 22/12/2026
 

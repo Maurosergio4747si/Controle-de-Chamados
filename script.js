@@ -618,7 +618,8 @@ function criarControleResponsavel(chamado, podeGerenciar) {
     const pessoa = atendentesDisponiveis.find(item => item.id === chamado.responsavel_id);
     bloco.append(criarElemento("p", "", "Responsável: " + obterNomeResponsavel(chamado)));
 
-    if (!atendente || (chamado.responsavel_id && !podeGerenciar)) return bloco;
+    // Encerrados mostram apenas o nome do responsável, mesmo para admin e chefe.
+    if (chamadoEncerrado(chamado.status) || !atendente || (chamado.responsavel_id && !podeGerenciar)) return bloco;
 
     const acoes = criarElemento("div", "acoes-responsavel", "");
     const controles = [];
@@ -853,9 +854,13 @@ function renderizarDetalhesChamado() {
         detalhesChamado.append(criarElemento("p", "prioridade-cliente", "Prioridade informada pelo cliente: " + prioridades[chamado.prioridade_cliente]));
     }
 
-    // Reaproveita as ações e as regras de permissão das versões anteriores.
+    // O responsável continua visível nos dois grupos; as ações ficam restritas aos ativos.
     detalhesChamado.append(criarControleResponsavel(chamado, podeGerenciar));
-    if (!encerrado && (atendente || chamado.usuario_id === usuarioAtual)) {
+    // Finalizado e Cancelado exibem todos os dados acima sem montar formulários de edição.
+    // Isso também descarta formulários antigos se o chamado for encerrado durante uma atualização.
+    if (encerrado) return;
+
+    if (atendente || chamado.usuario_id === usuarioAtual) {
         detalhesChamado.append(criarControleEdicaoDetalhes(chamado,
             edicaoAberta?.dataset.chamado === chamado.id ? edicaoAberta : null));
     }
