@@ -317,6 +317,24 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .botao-assumir { background: #edf4fb; color: #1761a6; border: 1px solid #c6d8ec; padding: 9px 13px; }
 .botao-assumir:hover { background: #dceafa; }
 
+/* O formulário de detalhes é aberto dentro do cartão e reaproveita os estilos dos campos. */
+.controle-edicao-detalhes { margin-top: 14px; }
+.edicao-detalhes {
+    display: grid;
+    gap: 12px;
+    margin-top: 10px;
+    padding: 14px;
+    border: 1px solid #dce3ec;
+    background: #f5f8fb;
+    border-radius: 6px;
+}
+
+.edicao-detalhes label { margin: 0; }
+.edicao-detalhes input, .edicao-detalhes textarea { margin-top: 6px; font-weight: 400; }
+.acoes-edicao-detalhes { display: flex; flex-wrap: wrap; gap: 10px; }
+.acoes-edicao-detalhes button { flex: 1 1 auto; width: auto; }
+.edicao-detalhes .mensagem:not(:empty) { margin-top: 0; }
+
 /* Campos e botão de edição apresentados ao atendente. */
 .edicao-chamado {
     display: grid;

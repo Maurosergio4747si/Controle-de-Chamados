@@ -28,6 +28,7 @@ const semResultados = document.getElementById("sem-resultados");
 const abaAtivos = document.getElementById("aba-ativos");
 const abaEncerrados = document.getElementById("aba-encerrados");
 const indicadoresResumo = document.querySelectorAll("[data-contador]");
+const modeloEdicaoDetalhes = document.getElementById("modelo-edicao-detalhes");
 
 // Identifica registros de versões antigas que ainda podem existir no localStorage.
 const chaveLocal = "controle-chamados:";
@@ -301,7 +302,7 @@ async function carregarChamados() {
     // Busca em páginas de 500 da mais recente para a mais antiga. A ordem visual é definida depois.
     for (let inicio = 0; ; inicio += tamanhoPagina) {
         const { data, error } = await banco.from("chamados")
-            .select("id, cliente, problema, descricao, prioridade, prioridade_cliente, status, criado_em, encerrado_em, responsavel_id")
+            .select("id, usuario_id, cliente, problema, descricao, prioridade, prioridade_cliente, status, criado_em, encerrado_em, responsavel_id")
             .order("criado_em", { ascending: false })
             .order("id", { ascending: false })
             .range(inicio, inicio + tamanhoPagina - 1);
@@ -348,6 +349,122 @@ function criarElemento(tag, classe, texto) {
     elemento.className = classe;
     elemento.textContent = texto;
     return elemento;
+}
+
+// Fecha o formulário e restaura o botão Editar no cartão atual.
+function fecharEdicaoDetalhes(edicao) {
+    const controle = edicao.parentElement;
+    if (!controle) return;
+    const botaoEditar = controle.querySelector(".botao-abrir-edicao");
+    edicao.remove();
+    botaoEditar.hidden = false;
+}
+
+// Copia o modelo HTML e preenche o formulário com os valores atuais do chamado.
+function criarFormularioEdicaoDetalhes(chamado) {
+    const edicao = modeloEdicaoDetalhes.content.firstElementChild.cloneNode(true);
+    edicao.dataset.chamado = chamado.id;
+    const campoCliente = edicao.elements.namedItem("cliente");
+    const campoProblema = edicao.elements.namedItem("problema");
+    const campoDescricao = edicao.elements.namedItem("descricao");
+    const botaoSalvar = edicao.querySelector("button[type=submit]");
+    const botaoCancelar = edicao.querySelector("[data-acao=cancelar]");
+    const mensagemEdicao = edicao.querySelector(".mensagem");
+
+    campoCliente.value = chamado.cliente;
+    campoProblema.value = chamado.problema;
+    campoDescricao.value = chamado.descricao;
+
+    // Cancelar descarta apenas os valores do formulário, sem chamar o banco.
+    botaoCancelar.addEventListener("click", () => fecharEdicaoDetalhes(edicao));
+
+    edicao.addEventListener("submit", async evento => {
+        evento.preventDefault();
+        if (!usuarioAtual) return;
+        const usuario = usuarioAtual;
+        const cliente = campoCliente.value.trim();
+        const problema = campoProblema.value.trim();
+        const descricao = campoDescricao.value.trim();
+
+        // A validação também rejeita campos que contêm somente espaços.
+        if (!cliente || !problema || !descricao) {
+            mensagemEdicao.textContent = "Preencha cliente, problema e descrição. Os campos são obrigatórios.";
+            mensagemEdicao.classList.add("erro");
+            return;
+        }
+
+        const controles = [campoCliente, campoProblema, campoDescricao, botaoSalvar, botaoCancelar];
+        for (const controle of controles) controle.disabled = true;
+        mensagemEdicao.textContent = "Salvando...";
+        mensagemEdicao.classList.remove("erro");
+
+        try {
+            // O banco verifica a permissão, o status ativo e se os valores originais ainda são atuais.
+            const { error } = await banco.rpc("editar_detalhes_chamado", {
+                p_chamado_id: chamado.id,
+                p_cliente: cliente,
+                p_problema: problema,
+                p_descricao: descricao,
+                p_cliente_anterior: chamado.cliente,
+                p_problema_anterior: chamado.problema,
+                p_descricao_anterior: chamado.descricao
+            });
+            if (error) throw error;
+            if (usuarioAtual !== usuario) return;
+
+            // Fecha a edição concluída e reconstrói os cartões e as opções de cliente com os dados salvos.
+            fecharEdicaoDetalhes(edicao);
+            const listaAtualizada = await exibirChamados();
+            if (usuarioAtual !== usuario) return;
+            if (listaAtualizada === false) {
+                avisoLista.textContent = "Detalhes salvos. Clique em Atualizar para consultar a lista novamente.";
+                avisoLista.classList.add("erro");
+            } else {
+                avisoLista.textContent = "Detalhes do chamado salvos com sucesso!";
+                avisoLista.classList.remove("erro");
+            }
+        } catch (erro) {
+            if (usuarioAtual !== usuario) return;
+            if (erro.code === "P0001") {
+                // Uma edição concorrente ou encerramento pode ter tornado o formulário desatualizado.
+                await exibirChamados();
+                if (usuarioAtual !== usuario) return;
+                mensagemEdicao.textContent = "O chamado foi encerrado ou alterado. Cancele e abra a edição novamente.";
+                avisoLista.textContent = mensagemEdicao.textContent;
+                avisoLista.classList.add("erro");
+            } else {
+                mensagemEdicao.textContent = erro.code === "22023"
+                    ? erro.message
+                    : "Não foi possível salvar os detalhes. Tente novamente.";
+            }
+            mensagemEdicao.classList.add("erro");
+        } finally {
+            for (const controle of controles) controle.disabled = false;
+        }
+    });
+
+    return edicao;
+}
+
+// Monta o botão Editar e reaproveita um formulário aberto durante atualizações da lista.
+function criarControleEdicaoDetalhes(chamado, edicaoAberta) {
+    const controle = criarElemento("div", "controle-edicao-detalhes", "");
+    const botaoEditar = criarElemento("button", "botao-editar botao-abrir-edicao", "Editar");
+    botaoEditar.type = "button";
+    controle.append(botaoEditar);
+
+    if (edicaoAberta) {
+        botaoEditar.hidden = true;
+        controle.append(edicaoAberta);
+    }
+
+    botaoEditar.addEventListener("click", () => {
+        const edicao = criarFormularioEdicaoDetalhes(chamado);
+        botaoEditar.hidden = true;
+        controle.append(edicao);
+        edicao.elements.namedItem("cliente").focus();
+    });
+    return controle;
 }
 
 // Mostra o responsável e permite executar apenas as ações oferecidas à conta autenticada.
@@ -514,6 +631,11 @@ async function exibirChamados() {
         for (const edicao of lista.querySelectorAll("form[data-alterado]")) {
             edicoes.set(edicao.dataset.chamado, edicao);
         }
+        // Mantém os formulários de detalhes abertos e seus textos ainda não salvos.
+        const edicoesDetalhes = new Map();
+        for (const edicao of lista.querySelectorAll("form.edicao-detalhes")) {
+            edicoesDetalhes.set(edicao.dataset.chamado, edicao);
+        }
         lista.replaceChildren();
         clientes.replaceChildren();
         avisoLista.textContent = "";
@@ -574,6 +696,11 @@ async function exibirChamados() {
 
             cartao.append(criarControleResponsavel(chamado, podeGerenciar));
 
+            // Atendentes e o criador podem editar os detalhes enquanto o chamado está ativo.
+            if (!chamadoEncerrado(statusAtual) && (atendente || chamado.usuario_id === usuario)) {
+                cartao.append(criarControleEdicaoDetalhes(chamado, edicoesDetalhes.get(chamado.id)));
+            }
+
             // O atendente recebe os controles de edição. O banco também verifica essa permissão.
             if (atendente) {
                 const edicao = edicoes.get(chamado.id) || criarEdicaoChamado(chamado, prioridadeAtual, statusAtual);
@@ -599,12 +726,14 @@ async function exibirChamados() {
         atualizarFiltroResponsaveis();
         atualizarContadores();
         aplicarFiltros();
+        return true;
     } catch {
         if (consulta !== versaoConsulta || usuario !== usuarioAtual) return;
         avisoLista.textContent = "Não foi possível carregar os chamados salvos.";
         avisoLista.classList.add("erro");
         // Se a primeira consulta falhar, mantém os filtros desativados até uma atualização bem-sucedida.
         if (filtrosChamados.disabled) quantidade.textContent = "Chamados indisponíveis";
+        return false;
     } finally {
         if (consulta === versaoConsulta) botaoAtualizar.disabled = false;
     }

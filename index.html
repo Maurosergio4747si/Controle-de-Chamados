@@ -166,5 +166,27 @@
         </section>
         </div>
     </main>
+
+    <!-- Modelo reutilizado para editar os detalhes dentro de um cartão ativo. -->
+    <template id="modelo-edicao-detalhes">
+        <form class="edicao-detalhes" novalidate>
+            <h3>Editar chamado</h3>
+            <label>Cliente
+                <input type="text" name="cliente" list="clientes" maxlength="120" required autocomplete="off">
+            </label>
+            <label>Problema
+                <input type="text" name="problema" maxlength="150" required>
+            </label>
+            <label>Descrição do problema
+                <textarea name="descricao" rows="4" maxlength="3000" required></textarea>
+            </label>
+            <div class="acoes-edicao-detalhes">
+                <button type="submit" class="botao-principal">Salvar edição</button>
+                <button type="button" class="botao-editar" data-acao="cancelar">Cancelar</button>
+            </div>
+            <!-- A validação no JavaScript informa o erro sem fechar o formulário. -->
+            <p class="mensagem" role="status"></p>
+        </form>
+    </template>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Controle de Chamados
 
-**Versão atual: 0.07**
+**Versão atual: 0.08**
 
 Sistema web para registrar, acompanhar e gerenciar chamados de suporte. Os clientes podem informar os problemas encontrados e acompanhar o atendimento, enquanto a equipe de suporte administra as prioridades e a situação de cada chamado.
 
@@ -21,6 +21,7 @@ O armazenamento é compartilhado pela internet por meio do Supabase, permitindo 
 - Ordenação dos ativos por prioridade e data de abertura (os mais antigos primeiro), e dos encerrados por data de encerramento (os mais recentes primeiro).
 - Registro automático da data de encerramento no banco e remoção dessa data ao reabrir o chamado.
 - Identificação do atendente responsável, fila de chamados sem responsável e ações de assumir, transferir ou liberar chamados conforme as permissões da conta.
+- Edição de cliente, problema e descrição dos chamados ativos pelo criador ou pelos atendentes, com validação e proteção contra alterações concorrentes.
 - Importação de chamados de versões anteriores armazenados no navegador.
 - Interface responsiva para computadores e dispositivos móveis.
 
@@ -49,6 +50,7 @@ O armazenamento é compartilhado pela internet por meio do Supabase, permitindo 
 | Consultar os próprios chamados | Sim | Sim |
 | Consultar todos os chamados | — | Sim |
 | Alterar prioridade e status | — | Sim |
+| Editar detalhes de chamados ativos | Próprios chamados | Sim |
 | Assumir chamados sem responsável | — | Sim |
 | Transferir ou liberar responsáveis | — | Gerente de atribuição |
 | Importar chamados antigos do navegador | — | Sim |
@@ -118,6 +120,15 @@ Para utilizar uma instância independente do sistema:
 O controle de acesso aos chamados é aplicado por meio de políticas de Row Level Security (RLS) no banco de dados. Use apenas a chave pública na configuração do navegador e mantenha as chaves administrativas fora do código e do repositório.
 
 ## Histórico de versões
+
+### Versão 0.08 — 22/12/2026
+
+- Botão Editar nos chamados ativos para alterar cliente, problema e descrição com formulário preenchido.
+- Validação dos campos obrigatórios no navegador e no banco de dados, incluindo valores compostos apenas por espaços.
+- Cancelamento da edição sem gravar mudanças e bloqueio de edição dos detalhes de chamados encerrados.
+- Permissão para atendentes editarem chamados ativos e clientes editarem seus próprios chamados ativos.
+- Proteção contra sobrescrita de alterações concorrentes, com atualização dos cartões e opções de cliente após salvar.
+- Preservação dos responsáveis, abas, contadores, ordenação, busca e filtros existentes.
 
 ### Versão 0.07 — 21/12/2026
 
